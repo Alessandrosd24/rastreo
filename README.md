@@ -1,6 +1,6 @@
 # Rastreo
 
-Rastreo is a multilingual research skill for agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reports dates, coverage, and gaps.
+Rastreo gives your AI agent eyes on the whole internet, in many languages. It works for anyone: a developer chasing a bug, a restaurant owner comparing suppliers, someone checking if a perfume is worth it. It runs in agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reports dates, coverage, and gaps.
 
 ![rastreo demo: doctor, clock and a RAPIDO result](assets/demo.gif)
 
@@ -48,8 +48,6 @@ Only your client's native web search is required. Everything below is optional: 
 | [Scrapling](https://github.com/D4Vinci/Scrapling) | Pages behind anti-bot protection (public content only) |
 | Playwright MCP | An isolated browser as the last reading route |
 | Wayback Machine | Deleted pages and older versions (no install) |
-| [Academic Research Skills (CC BY-NC 4.0)](https://github.com/Imbad0202/academic-research-skills) | `deep-research` skill for papers and literature |
-| [Competitive Intel (MIT)](https://github.com/alirezarezvani/claude-skills) | `competitive-intel` skill for competitor comparisons |
 
 ## License
 

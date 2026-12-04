@@ -36,6 +36,9 @@ Use the subject's official API, documentation, registry, or forum first when it 
 | Law and regulation | Official languages of the relevant jurisdiction | Legislation databases, gazettes, regulator and court publications |
 | Games | Developer and active player-community languages, e.g. Brazilian Portuguese, Spanish, Indonesian, and Thai for Roblox | Publisher patch notes, official forums, developer portals |
 | News | Languages spoken where the event occurred | Official statements, local reporting, independent wires, archives |
+| Food and restaurants | Local languages of the cuisine and the user's city | Supplier and ingredient prices, health regulations, review sites, delivery apps, cooking forums |
+| Beauty, perfume, fashion | Languages of the brand's home market and enthusiast communities, e.g. French, Arabic, Japanese, Korean | Brand pages, ingredient lists, fragrance and beauty databases, enthusiast forums, batch-code checks |
+| Travel and everyday life | Languages of the destination and of locals | Official tourism and transport sites, maps and reviews, local forums, consular notices |
 | Local shopping | User's country and local seller languages, e.g. Spanish for Peru | Local marketplaces, retailer sites, classifieds, consumer forums |
 
 Estimates guide scope. Finish earlier when evidence saturates. All modes work with native web search. Every named tool, skill, connector, and external API below is optional. Discover session capabilities and resolve installed CLIs through PATH. Run the repository's `install.py doctor` command for optional additions and their benefits.
@@ -87,12 +90,12 @@ Run available search engines in the language of the community. Treat the URLs as
 
 ### 1E. Academic
 
-- Use an available `deep-research` skill (for example from Academic Research Skills), literature search, or OpenCLI read commands for Google Scholar and arXiv. Search exact titles and identifiers, open the original papers, and distinguish preprints from peer-reviewed results. Look for corrections and later evidence.
+- Use web search, Google Scholar, arXiv, PubMed, or OpenCLI read commands where available. Search exact titles and identifiers, open the original papers, and distinguish preprints from peer-reviewed results. Look for corrections and later evidence.
 
 ### 1F. Products, suppliers, and prices
 
-- For Chinese platforms such as Taobao, Tmall, JD, PDD, 1688, Douyin, and AliExpress, use web search with `site:` filters and the platforms' public pages. For other markets, search local sellers, classifieds, marketplaces, and official listings.
-- Delegate competitor comparisons to an available `competitive-intel` skill (for example from alirezarezvani/claude-skills). Record seller, currency, observation date, and variant. State any currency conversion separately.
+- Search the marketplaces, retailers, classifieds, and official listings of the user's country and of the product's origin market, using `site:` filters and public pages (e.g. Amazon, Mercado Libre, AliExpress, Taobao, Rakuten).
+- For comparisons, read each option's official page and independent reviews. Record seller, currency, observation date, and variant. State any currency conversion separately.
 
 ### 1G. Code and libraries
 
