@@ -2,7 +2,7 @@
 
 Rastreo gives your AI agent access to the whole internet, in many languages. Universal: it can be used for any purpose and any topic. It runs in agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reports dates, coverage, and gaps.
 
-![rastreo demo: doctor, clock and a RAPIDO result](assets/demo.gif)
+![rastreo demo: doctor, clock and a RAPIDO result](assets/demo-v2.gif)
 
 *Doctor and clock output are real runs; the result screen summarizes [eval case 4](evals/README.md#case-4-wi-fi-6-versus-wi-fi-6e).*
 
