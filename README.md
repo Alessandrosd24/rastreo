@@ -8,7 +8,7 @@ Rastreo gives your AI agent access to the whole internet, in many languages. Uni
 
 ## Install
 
-Audit before you install: see [SECURITY.md](SECURITY.md) for exactly what each file reads, writes and runs. For a fixed version, clone a tagged release: `git clone --branch v1.0.0 https://github.com/Alessandrosd24/rastreo`.
+Audit before you install: see [SECURITY.md](SECURITY.md) for exactly what each file reads, writes and runs. For a fixed version, clone a tagged release: `git clone --branch v1.0.1 https://github.com/Alessandrosd24/rastreo`.
 
 Requires Python 3.9 or newer; no third-party Python packages. From this repository root, install for one client:
 

@@ -6,7 +6,7 @@ Rastreo is two small, readable files plus an installer. You can audit all of it 
 
 | File | Reads | Writes | Network | Runs commands |
 |---|---|---|---|---|
-| `SKILL.md` | â€” | â€” | â€” | Instructions for your agent only |
+| `SKILL.md` | None | None | None | Instructions for your agent only |
 | `install.py <client>` | Its own `SKILL.md` and `rastreo_clock.py` | Copies them into the client's skill folder (for example `~/.claude/skills/rastreo/`). Never overwrites a different existing file | None | None |
 | `install.py doctor` | Your `PATH` and installed Python packages | Nothing | None | None. It only prints install commands for you to run yourself |
 | `rastreo_clock.py` | Local date, time zone, OS region and locale, and `~/.rastreo.json` if present | Nothing | None | On Windows, read-only PowerShell queries for time zone and region |
@@ -37,9 +37,9 @@ All are third-party, optional, and installed only by you. Review their own docs 
 Install from a tagged release, not `main`:
 
 ```
-git clone --branch v1.0.0 https://github.com/Alessandrosd24/rastreo
+git clone --branch v1.0.1 https://github.com/Alessandrosd24/rastreo
 ```
 
 ## Reporting a vulnerability
 
-Use GitHub's private vulnerability reporting: **Security â†’ Report a vulnerability** on this repository. Please do not open a public issue for security problems.
+Use GitHub's private vulnerability reporting: **Security > Report a vulnerability** on this repository. Please do not open a public issue for security problems.
