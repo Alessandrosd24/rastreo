@@ -50,7 +50,6 @@ Only your client's native web search is required. Everything below is optional: 
 | Wayback Machine | Deleted pages and older versions (no install) |
 | [Academic Research Skills (CC BY-NC 4.0)](https://github.com/Imbad0202/academic-research-skills) | `deep-research` skill for papers and literature |
 | [Competitive Intel (MIT)](https://github.com/alirezarezvani/claude-skills) | `competitive-intel` skill for competitor comparisons |
-| [CN Ecommerce Search](https://github.com/luokai0/ai-agent-skills-by-luo-kai) | `cn-ecommerce-search` skill for Taobao, JD, 1688, AliExpress prices (license in its skill metadata) |
 
 ## License
 

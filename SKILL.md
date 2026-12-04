@@ -91,7 +91,7 @@ Run available search engines in the language of the community. Treat the URLs as
 
 ### 1F. Products, suppliers, and prices
 
-- Use optional `cn-ecommerce-search` for platforms such as Taobao, Tmall, JD, PDD, 1688, Douyin, and AliExpress. For other markets, search local sellers, classifieds, marketplaces, and official listings.
+- For Chinese platforms such as Taobao, Tmall, JD, PDD, 1688, Douyin, and AliExpress, use web search with `site:` filters and the platforms' public pages. For other markets, search local sellers, classifieds, marketplaces, and official listings.
 - Delegate competitor comparisons to an available `competitive-intel` skill (for example from alirezarezvani/claude-skills). Record seller, currency, observation date, and variant. State any currency conversion separately.
 
 ### 1G. Code and libraries
