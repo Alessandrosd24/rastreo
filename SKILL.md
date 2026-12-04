@@ -87,12 +87,12 @@ Run available search engines in the language of the community. Treat the URLs as
 
 ### 1E. Academic
 
-- Use an available `deep-research` skill, literature search, or OpenCLI read commands for Google Scholar and arXiv. Search exact titles and identifiers, open the original papers, and distinguish preprints from peer-reviewed results. Look for corrections and later evidence.
+- Use an available `deep-research` skill (for example from Academic Research Skills), literature search, or OpenCLI read commands for Google Scholar and arXiv. Search exact titles and identifiers, open the original papers, and distinguish preprints from peer-reviewed results. Look for corrections and later evidence.
 
 ### 1F. Products, suppliers, and prices
 
 - Use optional `cn-ecommerce-search` for platforms such as Taobao, Tmall, JD, PDD, 1688, Douyin, and AliExpress. For other markets, search local sellers, classifieds, marketplaces, and official listings.
-- Delegate competitor comparisons to an available competitive-intel skill. Record seller, currency, observation date, and variant. State any currency conversion separately.
+- Delegate competitor comparisons to an available `competitive-intel` skill (for example from alirezarezvani/claude-skills). Record seller, currency, observation date, and variant. State any currency conversion separately.
 
 ### 1G. Code and libraries
 
