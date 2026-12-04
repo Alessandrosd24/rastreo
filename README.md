@@ -2,7 +2,7 @@
 
 Rastreo gives your AI agent access to the whole internet, in many languages. Universal: it can be used for any purpose and any topic. It runs in agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reports dates, coverage, and gaps.
 
-![rastreo demo: doctor, clock and a RAPIDO result](assets/demo-v2.gif)
+![rastreo demo: doctor, clock and a FAST result](assets/demo-v3.gif)
 
 *Doctor and clock output are real runs; the result screen summarizes [eval case 4](evals/README.md#case-4-wi-fi-6-versus-wi-fi-6e).*
 
@@ -25,7 +25,7 @@ The client paths follow their current skill documentation: [Claude Code](https:/
 
 ## Use
 
-Ask the agent for `rastreo rapido`, `rastreo medio`, or `rastreo completo` followed by a topic. The skill checks the local date/time and defaults to a rolling 30-day window. To change that window or use historical sources, run `python <skill-folder>/rastreo_clock.py --days N` or `--unlimited`; from this checkout, use `python install.py clock --days N` or `python install.py clock --unlimited`.
+Ask the agent for `rastreo fast`, `rastreo medium`, or `rastreo full` followed by a topic. The skill checks the local date/time and defaults to a rolling 30-day window. To change that window or use historical sources, run `python <skill-folder>/rastreo_clock.py --days N` or `--unlimited`; from this checkout, use `python install.py clock --days N` or `python install.py clock --unlimited`.
 
 The clock may read `~/.rastreo.json` for `country` and `language`; otherwise it uses local OS, locale, and timezone signals. It does not need network access. Search itself requires web search in the active client. Optional integrations and tools are listed by `python install.py doctor`; none are required.
 

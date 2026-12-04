@@ -1,11 +1,11 @@
 ---
 name: rastreo
-description: Research one topic across search engines, languages, and specialist sources, then cross-check claims and report coverage. Use for "rastreo rapido", "rastreo medio", "rastreo completo", "rastreo doctor", "investiga a fondo", or "busca en todo internet".
+description: Research one topic across search engines, languages, and specialist sources, then cross-check claims and report coverage. Use for "rastreo fast", "rastreo medium", "rastreo full", "rastreo doctor", deep or exhaustive web research (Spanish aliases: rapido, medio, completo).
 ---
 
 # Rastreo
 
-Use `rastreo rapido <topic>`, `rastreo medio <topic>`, or `rastreo completo <topic>`. Reply in the user's language. Default to RAPIDO when no mode is stated, or COMPLETO for an explicit exhaustive request.
+Use `rastreo fast <topic>`, `rastreo medium <topic>`, or `rastreo full <topic>` (Spanish aliases `rapido`, `medio`, `completo` also work). Reply in the user's language. Default to FAST when no mode is stated, or FULL for an explicit exhaustive request.
 
 ## 0. Set the research clock
 
@@ -15,17 +15,17 @@ If the script is unavailable, use a trusted clock or run `date` (Unix shell) or 
 
 When a topic requires older evidence, state why and widen the window or use unlimited history. Mark every source with its publication, substantive update, or event date as appropriate, and identify which date it is. Label missing dates and keep out-of-window sources out of recent findings. Older material used for background should be labeled separately.
 
-Use the clock's country and confidence when a question depends on a local market. A country explicitly requested for the task sets that task's market. Otherwise prefer the user's country in `~/.rastreo.json` over inferred operating-system region, locale, and time zone. If the task depends on the country and the signals conflict or yield low confidence, ask once and offer to save the answer and preferred language in `~/.rastreo.json` (two-letter code for `country` and a language tag for `language`) only with the user's agreement. Preserve any other settings in the file. Use the selected country's sellers, currency, and an extra local search language when relevant, including in RAPIDO for a local question. Country inference uses local signals only. Never look up the user's IP location, and use an external geolocation service only with explicit authorization.
+Use the clock's country and confidence when a question depends on a local market. A country explicitly requested for the task sets that task's market. Otherwise prefer the user's country in `~/.rastreo.json` over inferred operating-system region, locale, and time zone. If the task depends on the country and the signals conflict or yield low confidence, ask once and offer to save the answer and preferred language in `~/.rastreo.json` (two-letter code for `country` and a language tag for `language`) only with the user's agreement. Preserve any other settings in the file. Use the selected country's sellers, currency, and an extra local search language when relevant, including in FAST for a local question. Country inference uses local signals only. Never look up the user's IP location, and use an external geolocation service only with explicit authorization.
 
 ## Modes and setup
 
 | Mode | Language selection | Scope |
 |---|---|---|
-| RAPIDO | Query in English, Simplified Chinese, and Russian. | Target 4-6 sources and about 10 min. Use relevant general, official, and community sources. |
-| MEDIO | Start in English. Select from US English, Indian Hindi and English, Simplified Chinese, Russian, German, French, Polish, Spanish, Japanese, Korean, and Brazilian Portuguese according to where the topic's maintainers, specialists, or users publish. Include languages directly tied to the topic. | Target about 20-30 min. Cover relevant specialist families and use independent material across languages. |
-| COMPLETO | Search all applicable languages from MEDIO and every additional language tied to the topic. Omit a language when it has no plausible independent evidence and record the reason. | Account for route families 1A-1J. Show a plan before searches or other spending with selected languages, source families, and estimated time and paid usage. |
+| FAST | Query in English, Simplified Chinese, and Russian. | Target 4-6 sources and about 10 min. Use relevant general, official, and community sources. |
+| MEDIUM | Start in English. Select from US English, Indian Hindi and English, Simplified Chinese, Russian, German, French, Polish, Spanish, Japanese, Korean, and Brazilian Portuguese according to where the topic's maintainers, specialists, or users publish. Include languages directly tied to the topic. | Target about 20-30 min. Cover relevant specialist families and use independent material across languages. |
+| FULL | Search all applicable languages from MEDIUM and every additional language tied to the topic. Omit a language when it has no plausible independent evidence and record the reason. | Account for route families 1A-1J. Show a plan before searches or other spending with selected languages, source families, and estimated time and paid usage. |
 
-Use the subject's official API, documentation, registry, or forum first when it fits and is available. Use general search for discovery and independent checks. In MEDIO and COMPLETO, use this table to choose topic-linked languages and source families.
+Use the subject's official API, documentation, registry, or forum first when it fits and is available. Use general search for discovery and independent checks. In MEDIUM and FULL, use this table to choose topic-linked languages and source families.
 
 | Domain | Languages to add when relevant | Specialist sources |
 |---|---|---|
@@ -47,7 +47,7 @@ For `rastreo doctor`, report search tools visible in this session and run `insta
 
 ### 1A. General search
 
-- Use native web search for broad discovery and independent checks. If a second provider is available, add an independent engine such as Parallel Search or You.com through its configured connector. Use search for discovery and fetch for reading. In COMPLETO, run key query variants across both engines when available.
+- Use native web search for broad discovery and independent checks. If a second provider is available, add an independent engine such as Parallel Search or You.com through its configured connector. Use search for discovery and fetch for reading. In FULL, run key query variants across both engines when available.
 - For independent sites and small-web results, try Marginalia (`https://api.marginalia.nu/public/search/<query>?count=10`) or Wiby (`https://wiby.me/json/?q=<query>`). URL-encode query terms.
 - Try exact names, model numbers, quoted phrases, dates, and `site:` filters. Deduplicate mirrors and syndicated copies.
 
@@ -110,7 +110,7 @@ Run available search engines in the language of the community. Treat the URLs as
 
 ### 1I. Archives and readers
 
-- For historic claims or missing pages, query Wayback CDX: `https://web.archive.org/cdx/search/cdx?url=<encoded-url>&output=json&limit=5`. Read the relevant snapshot at `https://web.archive.org/web/<timestamp>/<url>` and record its date. In COMPLETO, check relevant official and distribution URLs when an archive can clarify the record.
+- For historic claims or missing pages, query Wayback CDX: `https://web.archive.org/cdx/search/cdx?url=<encoded-url>&output=json&limit=5`. Read the relevant snapshot at `https://web.archive.org/web/<timestamp>/<url>` and record its date. In FULL, check relevant official and distribution URLs when an archive can clarify the record.
 - For public URLs, a configured reader such as Jina Reader (`https://r.jina.ai/<full-url>`) can return Markdown.
 
 ### 1J. User-authorized data
@@ -126,7 +126,7 @@ Define the question in one line, including exact names, scope, markets, and the 
 
 ### Plan
 
-Select the language and source families using section 0. For COMPLETO, send the plan as a visible update before starting the sweep. Include expected time and any known external cost or quotas. If a price is unknown, mark it unknown and get authorization before spending. Free or previously authorized calls can proceed after the plan is visible.
+Select the language and source families using section 0. For FULL, send the plan as a visible update before starting the sweep. Include expected time and any known external cost or quotas. If a price is unknown, mark it unknown and get authorization before spending. Free or previously authorized calls can proceed after the plan is visible.
 
 ### Sweep
 
@@ -151,4 +151,4 @@ Compare claims about the same version, date, and market. Count independent repor
 
 Return a concise Markdown report, around 60 lines when that fits. Lead with the answer, then state the strongest evidence, consensus, contradictions, and gaps. Distinguish verified facts, reported opinions, and your inferences. Deduplicate results and prefer direct sources with relevant dates. Include prices or options only when useful.
 
-Give every source or thread a status: **complete**, **partial** (include the scope or missing replies), **unavailable** (include the reason), or **skipped** (include the reason). In COMPLETO, account for each source family, whether used or omitted. Add direct links and dates where available, and list languages actually searched. If coverage was thin, state which conclusions still need corroboration.
+Give every source or thread a status: **complete**, **partial** (include the scope or missing replies), **unavailable** (include the reason), or **skipped** (include the reason). In FULL, account for each source family, whether used or omitted. Add direct links and dates where available, and list languages actually searched. If coverage was thin, state which conclusions still need corroboration.

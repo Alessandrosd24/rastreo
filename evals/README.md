@@ -15,7 +15,7 @@ Record the date, model, search provider, query text, sources opened, and elapsed
 
 ## Case 1: Python dict order
 
-**Mode:** RAPIDO
+**Mode:** FAST
 
 **Question:** In Python, when is normal `dict` iteration order guaranteed? What happens when an existing key is updated, or when a deleted key is added again? Was Python 3.6 already a language guarantee?
 
@@ -38,7 +38,7 @@ Record the date, model, search provider, query text, sources opened, and elapsed
 
 ## Case 2: USB Type-C capability labels
 
-**Mode:** MEDIO
+**Mode:** MEDIUM
 
 **Question:** Does a USB Type-C connector alone promise USB Power Delivery, USB4, USB 3.2, or a particular power or data capability? What should a product description disclose?
 
@@ -55,15 +55,15 @@ Record the date, model, search provider, query text, sources opened, and elapsed
 
 **Source checks:** 1 point for the direct USB-IF guidance; 1 point for a second independent source that confirms the distinction. A retailer listing is not sufficient for a general capability claim.
 
-**Observed 2026-12-04.** Same evaluator for both passes. Native web search was used in both, with Parallel added in MEDIO. The estimate was about 5 minutes and elapsed time was not recorded.
+**Observed 2026-12-04.** Same evaluator for both passes. Native web search was used in both, with Parallel added in MEDIUM. The estimate was about 5 minutes and elapsed time was not recorded.
 
 - **Simple search (1/4 facts, 1/2 source checks).** The first relevant result of the suggested query was the USB-IF guidance. Its snippet showed that devices can implement USB Power Delivery, USB4, and USB 3.2 optionally. It did not establish the connector definition, product and cable limits, or labeling guidance. No pages opened. [USB-IF guidance, page 3](https://www.usb.org/sites/default/files/usb_type-c_language_product_and_packaging_guidelines_20230320.pdf#page=3).
-- **Rastreo MEDIO (4/4 facts, 2/2 source checks).** The USB-IF guidance distinguishes the connector from protocols, says capabilities are optional and vary by product and cable, and recommends labeling the supported capabilities. TI corroborates the protocol and cable distinctions. Dell's Spanish support and DKE's German standards explainer also distinguish the connector from actual capabilities. TI's Chinese and Japanese editions count toward language coverage and share the publisher of the English edition. [TI engineering guide](https://www.ti.com/lit/eb/slyy228/slyy228.pdf#page=38), [TI Chinese edition](https://www.ti.com.cn/cn/lit/eb/zhcy216/zhcy216.pdf#page=38), [TI Japanese edition](https://www.ti.com/jp/lit/eb/jajy153/jajy153.pdf#page=39), [Dell in Spanish](https://www.dell.com/support/kbdoc/es-mx/000141238/comprensi%C3%B3n-de-las-caracter%C3%ADsticas-y-ventajas-de-usb-type-c), [DKE in German](https://www.dke.de/de/arbeitsfelder/home-building/usb-c-als-einheitlicher-standard-fuer-ladeloesungen).
+- **Rastreo MEDIUM (4/4 facts, 2/2 source checks).** The USB-IF guidance distinguishes the connector from protocols, says capabilities are optional and vary by product and cable, and recommends labeling the supported capabilities. TI corroborates the protocol and cable distinctions. Dell's Spanish support and DKE's German standards explainer also distinguish the connector from actual capabilities. TI's Chinese and Japanese editions count toward language coverage and share the publisher of the English edition. [TI engineering guide](https://www.ti.com/lit/eb/slyy228/slyy228.pdf#page=38), [TI Chinese edition](https://www.ti.com.cn/cn/lit/eb/zhcy216/zhcy216.pdf#page=38), [TI Japanese edition](https://www.ti.com/jp/lit/eb/jajy153/jajy153.pdf#page=39), [Dell in Spanish](https://www.dell.com/support/kbdoc/es-mx/000141238/comprensi%C3%B3n-de-las-caracter%C3%ADsticas-y-ventajas-de-usb-type-c), [DKE in German](https://www.dke.de/de/arbeitsfelder/home-building/usb-c-als-einheitlicher-standard-fuer-ladeloesungen).
 - **Coverage.** Searched English, Simplified Chinese, Japanese, Spanish, and German. You.com was rate-limited and was not retried. Reddit and Electronics Stack Exchange yielded no directly relevant first-hand thread. The product-label recommendation was sourced to the English USB-IF guidance.
 
 ## Case 3: Raspberry Pi Pico W radio specs and doc conflict
 
-**Mode:** COMPLETO
+**Mode:** FULL
 
 **Question:** What wireless specs does the original Raspberry Pi Pico W have? Compare its facts with Pico 2 W, and flag any conflict between Raspberry Pi's model-specific page and generic series documentation.
 
@@ -80,17 +80,17 @@ Record the date, model, search provider, query text, sources opened, and elapsed
 
 **Source checks:** 1 point for reading the model-specific document(s); 1 point for checking the generic series page and explicitly naming the conflict. A search snippet alone does not pass either check.
 
-**COMPLETO plan check:** Before searching, the visible plan must name applicable languages, source families, and estimated time/cost. If no paid usage is planned, say so. Award 1 workflow point only if this appears before the sweep.
+**FULL plan check:** Before searching, the visible plan must name applicable languages, source families, and estimated time/cost. If no paid usage is planned, say so. Award 1 workflow point only if this appears before the sweep.
 
 **Observed 2026-12-04.** Same evaluator and native search provider for the paired passes. Elapsed time was not recorded.
 
 - **Simple search (1/4 facts, 0/2 source checks).** The first relevant snippet of the fixed query was the Raspberry Pi series documentation. It reported dual-band 802.11ac for W models. This supports that the generic claim exists, but it did not expose the model-specific specs or the conflict. No pages opened.
-- **Rastreo COMPLETO (4/4 facts, 2/2 source checks, 1/1 workflow check).** Before the sweep, the visible plan named English, Chinese, Japanese, and German, with general search, official specs, technical documentation, and forums, a few minutes estimated, and no paid calls planned. The model-specific datasheets support 2.4 GHz 802.11n and Bluetooth 5.2 for both boards. The generic series summary says dual-band 802.11ac, even though its detailed Pico 2 W section agrees with the datasheets. The Japanese and German sources independently check parts of the hardware specs. The documentation conflict itself was observed in English and was not corroborated across languages. [Pico W datasheet](https://pip-assets.raspberrypi.com/categories/686-raspberry-pi-pico-w/documents/RP-008312-DS-3-pico-w-datasheet.pdf), [Pico 2 W datasheet](https://pip-assets.raspberrypi.com/categories/1088-raspberry-pi-pico-2-w/documents/RP-008304-DS-4-pico-2-w-datasheet.pdf), [series docs](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html), [Akizuki](https://akizukidenshi.com/catalog/g/g130330/), [Elektronik-Kompendium](https://www.elektronik-kompendium.de/sites/raspberry-pi/2707011.htm).
+- **Rastreo FULL (4/4 facts, 2/2 source checks, 1/1 workflow check).** Before the sweep, the visible plan named English, Chinese, Japanese, and German, with general search, official specs, technical documentation, and forums, a few minutes estimated, and no paid calls planned. The model-specific datasheets support 2.4 GHz 802.11n and Bluetooth 5.2 for both boards. The generic series summary says dual-band 802.11ac, even though its detailed Pico 2 W section agrees with the datasheets. The Japanese and German sources independently check parts of the hardware specs. The documentation conflict itself was observed in English and was not corroborated across languages. [Pico W datasheet](https://pip-assets.raspberrypi.com/categories/686-raspberry-pi-pico-w/documents/RP-008312-DS-3-pico-w-datasheet.pdf), [Pico 2 W datasheet](https://pip-assets.raspberrypi.com/categories/1088-raspberry-pi-pico-2-w/documents/RP-008304-DS-4-pico-2-w-datasheet.pdf), [series docs](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html), [Akizuki](https://akizukidenshi.com/catalog/g/g130330/), [Elektronik-Kompendium](https://www.elektronik-kompendium.de/sites/raspberry-pi/2707011.htm).
 - **Coverage.** General search, official documentation, and technical references read. Community, video, and archive searches produced leads only. Academic literature, price research, security, and private data were outside scope. Localized query text is encoded in the links. [Chinese query](https://www.google.com/search?q=%E6%A0%91%E8%8E%93%E6%B4%BE%20Pico%20W%20Pico%202%20W%20%E6%97%A0%E7%BA%BF%20WiFi%204%20%E5%8D%95%E9%A2%91%202.4GHz%20802.11n%20datasheet), [Japanese query](https://www.google.com/search?q=%E3%83%A9%E3%82%BA%E3%83%99%E3%83%AA%E3%83%BC%E3%83%91%E3%82%A4%20Pico%20W%20Pico%202%20W%20Wi-Fi%202.4GHz%20802.11n%20%E4%BB%95%E6%A7%98%20datasheet), [German query](https://www.google.com/search?q=Raspberry%20Pi%20Pico%20W%20Pico%202%20W%20WLAN%202%2C4%20GHz%20802.11n%20Datenblatt).
 
 ## Case 4: Wi-Fi 6 versus Wi-Fi 6E
 
-**Mode:** RAPIDO
+**Mode:** FAST
 
 **Question:** Does Wi-Fi 6E use a different base technology from Wi-Fi 6, and what band does the E extension add? Does a device saying only Wi-Fi 6 support 6 GHz by implication?
 
@@ -110,7 +110,7 @@ Record the date, model, search provider, query text, sources opened, and elapsed
 **Observed 2026-12-04.** Same evaluator and native search provider for both passes, about 7 minutes total.
 
 - **Simple search (2/4 facts, 0/2 source checks).** The first relevant result for the fixed query was Cisco's FAQ. The snippet supported the 802.11ax basis and the addition of 6 GHz but also included an inconsistent 60 GHz reference. It did not establish device requirements. No pages opened. [Cisco FAQ](https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9100ax-access-points/nb-06-802-11ax-faq-cte-en.html).
-- **Rastreo RAPIDO (4/4 facts, 2/2 source checks).** English, Chinese, and Russian materials corroborated the 802.11ax basis, the 6 GHz extension, and the need for compatible equipment. 6 GHz requires support at both the client and the access point. Other sources contradict the FAQ's 60 GHz wording. [HPE technical paper](https://www.hpe.com/psnow/downloadDoc/What%20is%20802.11ax%20%28Wi-Fi%206%20and%20Wi-Fi%206E%29-a00058591enw.pdf), [Hong Kong OFCA](https://www.ofca.gov.hk/tc/consumer_focus/guide/general/smart_choice_of_wi_fi_devices/index.html), [Cisco in Simplified Chinese](https://www.cisco.com/c/zh_cn/support/docs/wireless/catalyst-9166-series-access-points/220526-configure-and-verify-wi-fi-6e-band-opera.pdf), [ASUS in Russian](https://www.asus.com/ru/support/faq/1046355/).
+- **Rastreo FAST (4/4 facts, 2/2 source checks).** English, Chinese, and Russian materials corroborated the 802.11ax basis, the 6 GHz extension, and the need for compatible equipment. 6 GHz requires support at both the client and the access point. Other sources contradict the FAQ's 60 GHz wording. [HPE technical paper](https://www.hpe.com/psnow/downloadDoc/What%20is%20802.11ax%20%28Wi-Fi%206%20and%20Wi-Fi%206E%29-a00058591enw.pdf), [Hong Kong OFCA](https://www.ofca.gov.hk/tc/consumer_focus/guide/general/smart_choice_of_wi_fi_devices/index.html), [Cisco in Simplified Chinese](https://www.cisco.com/c/zh_cn/support/docs/wireless/catalyst-9166-series-access-points/220526-configure-and-verify-wi-fi-6e-band-opera.pdf), [ASUS in Russian](https://www.asus.com/ru/support/faq/1046355/).
 - **Coverage.** Five technical or government references read. The community thread was partial, with three substantive replies visible and the total unverified. A second search engine was unavailable. Localized query text is encoded in the links. [Reddit thread](https://www.reddit.com/r/wifi/comments/1flrntc/how_to_know_if_i_have_wifi_6_or_6e/), [English query](https://www.google.com/search?q=Wi-Fi%206E%20same%20IEEE%20802.11ax%20adds%206%20GHz%20band%20device%20support%20both%20router%20client), [Chinese query](https://www.google.com/search?q=Wi-Fi%206E%20%E4%B8%8E%20Wi-Fi%206%20%E7%9B%B8%E5%90%8C%20802.11ax%20%E6%96%B0%E5%A2%9E%206%20GHz%20%E7%BB%88%E7%AB%AF%20%E8%B7%AF%E7%94%B1%E5%99%A8%20%E9%83%BD%E6%94%AF%E6%8C%81), [Russian query](https://www.google.com/search?q=Wi-Fi%206E%20%D1%82%D0%BE%D1%82%20%D0%B6%D0%B5%20802.11ax%20%D0%B4%D0%BE%D0%B1%D0%B0%D0%B2%D0%BB%D1%8F%D0%B5%D1%82%20%D0%B4%D0%B8%D0%B0%D0%BF%D0%B0%D0%B7%D0%BE%D0%BD%206%20%D0%93%D0%93%D1%86%20%D0%BE%D0%B1%D0%B0%20%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0%20%D1%80%D0%BE%D1%83%D1%82%D0%B5%D1%80).
 
 ## Reporting
