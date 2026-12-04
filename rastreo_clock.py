@@ -101,7 +101,7 @@ def _zone_countries(zone_name):
         return set()
     for table in (Path("/usr/share/zoneinfo/zone1970.tab"), Path("/usr/share/zoneinfo/zone.tab")):
         try:
-            for line in table.read_text(encoding="ascii").splitlines():
+            for line in table.read_text(encoding="utf-8", errors="replace").splitlines():
                 if line and not line.startswith("#"):
                     fields = line.split("\t")
                     if len(fields) >= 3 and fields[2] == zone_name:
