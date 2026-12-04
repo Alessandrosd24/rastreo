@@ -1,6 +1,6 @@
 # Rastreo
 
-Rastreo gives your AI agent eyes on the whole internet, in many languages. It works for anyone: a developer chasing a bug, a restaurant owner comparing suppliers, someone checking if a perfume is worth it. It runs in agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reports dates, coverage, and gaps.
+Rastreo gives your AI agent access to the whole internet, in many languages. Universal: it can be used for any purpose and any topic. It runs in agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reports dates, coverage, and gaps.
 
 ![rastreo demo: doctor, clock and a RAPIDO result](assets/demo.gif)
 

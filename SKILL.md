@@ -36,9 +36,7 @@ Use the subject's official API, documentation, registry, or forum first when it 
 | Law and regulation | Official languages of the relevant jurisdiction | Legislation databases, gazettes, regulator and court publications |
 | Games | Developer and active player-community languages, e.g. Brazilian Portuguese, Spanish, Indonesian, and Thai for Roblox | Publisher patch notes, official forums, developer portals |
 | News | Languages spoken where the event occurred | Official statements, local reporting, independent wires, archives |
-| Food and restaurants | Local languages of the cuisine and the user's city | Supplier and ingredient prices, health regulations, review sites, delivery apps, cooking forums |
-| Beauty, perfume, fashion | Languages of the brand's home market and enthusiast communities, e.g. French, Arabic, Japanese, Korean | Brand pages, ingredient lists, fragrance and beauty databases, enthusiast forums, batch-code checks |
-| Travel and everyday life | Languages of the destination and of locals | Official tourism and transport sites, maps and reviews, local forums, consular notices |
+| Any other topic | Languages of the people, places, and markets involved | Official sources, specialist communities, reviews, local reporting |
 | Local shopping | User's country and local seller languages, e.g. Spanish for Peru | Local marketplaces, retailer sites, classifieds, consumer forums |
 
 Estimates guide scope. Finish earlier when evidence saturates. All modes work with native web search. Every named tool, skill, connector, and external API below is optional. Discover session capabilities and resolve installed CLIs through PATH. Run the repository's `install.py doctor` command for optional additions and their benefits.
