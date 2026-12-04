@@ -1,35 +1,32 @@
 # Rastreo
 
-Rastreo is a research skill for Claude Code and Codex. It follows one topic across search engines, specialist sources, and relevant languages. Its coverage report shows what was read, where access stopped, and which sources were skipped.
+Rastreo is a multilingual research skill for agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reports dates, coverage, and gaps.
 
-## Setup
+## Install
 
-Download or clone this repository, open a terminal in its root, and run the installer with Python 3. Choose the client you use. Web search must be available in that client. Restart the client after installation if the skill does not appear.
+Requires Python 3.9 or newer; no third-party Python packages. From this repository root, install for one client:
 
-| System | Claude Code | Codex |
+| Client | Command | User skill directory |
 |---|---|---|
-| Windows (PowerShell) | `py -3 install.py claude` | `py -3 install.py codex` |
-| macOS or Linux | `python3 install.py claude` | `python3 install.py codex` |
+| Claude Code | `python install.py claude` | `~/.claude/skills/rastreo/` |
+| Codex | `python install.py codex` | `~/.agents/skills/rastreo/` |
+| OpenCode | `python install.py opencode` | `~/.agents/skills/rastreo/` |
+| Antigravity | `python install.py antigravity` | `~/.gemini/config/skills/rastreo/` |
+| Cursor | `python install.py cursor` | `~/.cursor/skills/rastreo/` |
+| Gemini CLI | `python install.py gemini` | `~/.gemini/skills/rastreo/` |
 
-The installer copies `SKILL.md` into `~/.claude/skills/rastreo/` or into `~/.agents/skills/rastreo/`. It preserves an existing installation with different contents. You can also copy the file to those locations manually.
+On Windows, use `py -3 install.py <client>`; on macOS or Linux, use `python3 install.py <client>`. The installer adds both `SKILL.md` and its clock helper. It preserves an existing installation if either file differs. Restart or reload the client if the skill does not appear.
 
-Native web search is enough for every mode. Run `py -3 install.py doctor` on Windows or `python3 install.py doctor` on macOS or Linux. The doctor shows what each optional tool adds and how to install it on your platform. Run an installation command yourself if you want that tool.
+The client paths follow their current skill documentation: [Claude Code](https://code.claude.com/docs/en/skills), [Codex](https://developers.openai.com/codex/skills), [OpenCode](https://opencode.ai/docs/skills/), [Antigravity](https://antigravity.google/docs/customization-discovery?tab=cli), [Cursor](https://cursor.com/docs/skills), and [Gemini CLI](https://geminicli.com/docs/cli/skills/). OpenCode also discovers the shared `.agents/skills` directory.
 
-To report search MCP coverage, append `--session-mcps` followed by the complete list of server names visible in your active session, such as `parallel-search you-search`.
+## Use
 
-## Try it
+Ask the agent for `rastreo rapido`, `rastreo medio`, or `rastreo completo` followed by a topic. The skill checks the local date/time and defaults to a rolling 30-day window. To change that window or use historical sources, run `python <skill-folder>/rastreo_clock.py --days N` or `--unlimited`; from this checkout, use `python install.py clock --days N` or `python install.py clock --unlimited`.
 
-- `rastreo rapido <topic>` searches English, Chinese, and Russian.
-- `rastreo medio <topic>` adds languages and specialist sources based on the topic.
-- `rastreo completo <topic>` shows the research plan and estimated cost before the sweep.
+The clock may read `~/.rastreo.json` for `country` and `language`; otherwise it uses local OS, locale, and timezone signals. It does not need network access. Search itself requires web search in the active client. Optional integrations and tools are listed by `python install.py doctor`; none are required.
 
-Example finding: Wi-Fi 6E extends Wi-Fi 6 to the 6 GHz band. Coverage: Intel (English) and Buffalo (Japanese), both complete for this question. [Intel support](https://www.intel.com/content/www/us/en/support/articles/000099711/wireless.html) and [Buffalo FAQ](https://www.buffalo.jp/support/faq/detail/124155101.html).
+See [evals](evals/) for reference topics and the comparison protocol. Optional upstreams: [Agent Reach (MIT)](https://github.com/Panniantong/Agent-Reach), [Academic Research Skills (CC BY-NC 4.0)](https://github.com/Imbad0202/academic-research-skills), [Competitive Intel (MIT)](https://github.com/alirezarezvani/claude-skills), and [CN Ecommerce Search](https://github.com/luokai0/ai-agent-skills-by-luo-kai) (license noted in its skill metadata).
 
-## Optional upstream projects
+## License
 
-- [Agent Reach](https://github.com/Panniantong/Agent-Reach) (MIT) and [Roblox DevForum MCP](https://github.com/EL4CTEO/roblox-devforum-mcp) (MIT) add community sources.
-- [Academic Research Skills](https://github.com/Imbad0202/academic-research-skills) (CC BY-NC 4.0) adds deep-research. [Competitive Intel](https://github.com/alirezarezvani/claude-skills) (MIT) and [CN Ecommerce Search](https://github.com/luokai0/ai-agent-skills-by-luo-kai) (MIT per skill metadata) support market research.
-
-See [evals](evals/) for reference topics and the comparison protocol.
-
-MIT licensed. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

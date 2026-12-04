@@ -3,6 +3,7 @@ import importlib.util
 import platform
 from pathlib import Path
 import shutil
+import sys
 
 
 TOOLS = (
@@ -85,8 +86,16 @@ def print_doctor(session_mcps=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Install the Rastreo skill.")
-    parser.add_argument("client", choices=("claude", "codex", "doctor"))
+    parser = argparse.ArgumentParser(
+        description="Install the Rastreo skill.",
+        epilog="Use 'clock --help' to print a local research window and source filters.",
+    )
+    if len(sys.argv) > 1 and sys.argv[1] == "clock":
+        from rastreo_clock import main as clock_main
+
+        return clock_main(sys.argv[2:])
+
+    parser.add_argument("client", choices=("claude", "codex", "opencode", "antigravity", "cursor", "gemini", "doctor", "clock"))
     parser.add_argument("--session-mcps", nargs="*", help="Complete list of MCP server names visible in the active session")
     args = parser.parse_args()
     client = args.client
@@ -95,19 +104,33 @@ def main():
         print_doctor(args.session_mcps)
         return
 
-    directory = ".claude" if client == "claude" else ".agents"
-    root = Path.home() / directory
+    skill_roots = {
+        "claude": Path.home() / ".claude" / "skills",
+        "codex": Path.home() / ".agents" / "skills",
+        "opencode": Path.home() / ".agents" / "skills",
+        "antigravity": Path.home() / ".gemini" / "config" / "skills",
+        "cursor": Path.home() / ".cursor" / "skills",
+        "gemini": Path.home() / ".gemini" / "skills",
+    }
+    skill_dir = skill_roots[client] / "rastreo"
+    source_dir = Path(__file__).parent
+    files = {name: (source_dir / name).read_bytes() for name in ("SKILL.md", "rastreo_clock.py")}
+    targets = {name: skill_dir / name for name in files}
 
-    source = Path(__file__).with_name("SKILL.md").read_bytes()
-    target = root / "skills" / "rastreo" / "SKILL.md"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        with target.open("xb") as destination:
-            destination.write(source)
-    except FileExistsError:
-        if target.read_bytes() != source:
-            parser.exit(1, f"Existing skill differs and was preserved: {target}\n")
-    print(f"Installed: {target}")
+    for name, target in targets.items():
+        if target.exists() and target.read_bytes() != files[name]:
+            parser.exit(1, f"Existing {name} differs and was preserved: {target}\n")
+
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    for name, target in targets.items():
+        if not target.exists():
+            try:
+                with target.open("xb") as destination:
+                    destination.write(files[name])
+            except FileExistsError:
+                if target.read_bytes() != files[name]:
+                    parser.exit(1, f"Existing {name} differs and was preserved: {target}\n")
+        print(f"Installed: {target}")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,8 @@ For each case, start two fresh runs with the exact same question and model:
 1. **Simple search:** one native web search using the first suggested query. Read only the first relevant result and its visible snippet. No follow-up query or opened page.
 2. **Rastreo:** use the named mode and the skill workflow. Search in the selected languages, open primary sources, and use an independent community source when one exists. Report skipped or unavailable routes.
 
+These reference questions concern historical or timeless specifications. For a v3 rerun, use `clock --unlimited` before the Rastreo pass and leave recency filters off in the simple-search pass as well.
+
 Record the date, model, search provider, query text, sources opened, and elapsed time. Keep the same provider and model for both conditions. Score only the fact checks below; do not award points for extra claims. A fact earns 1 point only when stated accurately and supported by a source that directly backs it. Unsupported, contradicted, or materially overstated facts earn 0. Score source independence and coverage separately as specified in the case. Do not count a translation of the same document as an independent source.
 
 ## Case 1: Python dict order

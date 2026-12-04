@@ -7,7 +7,17 @@ description: Research one topic across search engines, languages, and specialist
 
 Use `rastreo rapido <topic>`, `rastreo medio <topic>`, or `rastreo completo <topic>`. Reply in the user's language. Default to RAPIDO when no mode is stated, or COMPLETO for an explicit exhaustive request.
 
-## 0. Modes and setup
+## 0. Set the research clock
+
+Before the first search in every run, execute `python <skill-folder>/rastreo_clock.py` from the installed skill, or `python install.py clock` from the checkout. Take the user's local date, time, and zone at the start of the run and keep that reference throughout. Use `--days N` for a different rolling window, or `--unlimited` for historical or timeless questions. If the execution host uses a different time zone, pass the user's known IANA zone with `--timezone` when available. Use the host's local time as a labeled fallback when the user's zone is unknown.
+
+If the script is unavailable, use a trusted clock or run `date` (Unix shell) or `Get-Date -Format o` (PowerShell). Compute the window from the observed time and state if the zone is unknown. Default to the previous 30 days through the start of the run. Apply the source-specific filters printed by the clock. Date-only filters and relative presets can over-include, so check timestamps after fetching. If a source has no reliable date filter, search directly and verify dates during reading.
+
+When a topic requires older evidence, state why and widen the window or use unlimited history. Mark every source with its publication, substantive update, or event date as appropriate, and identify which date it is. Label missing dates and keep out-of-window sources out of recent findings. Older material used for background should be labeled separately.
+
+Use the clock's country and confidence when a question depends on a local market. A country explicitly requested for the task sets that task's market. Otherwise prefer the user's country in `~/.rastreo.json` over inferred operating-system region, locale, and time zone. If the task depends on the country and the signals conflict or yield low confidence, ask once and offer to save the answer and preferred language in `~/.rastreo.json` (two-letter code for `country` and a language tag for `language`) only with the user's agreement. Preserve any other settings in the file. Use the selected country's sellers, currency, and an extra local search language when relevant, including in RAPIDO for a local question. Country inference uses local signals only. Never look up the user's IP location, and use an external geolocation service only with explicit authorization.
+
+## Modes and setup
 
 | Mode | Language selection | Scope |
 |---|---|---|
@@ -15,14 +25,18 @@ Use `rastreo rapido <topic>`, `rastreo medio <topic>`, or `rastreo completo <top
 | MEDIO | Start in English. Select from US English, Indian Hindi and English, Simplified Chinese, Russian, German, French, Polish, Spanish, Japanese, Korean, and Brazilian Portuguese according to where the topic's maintainers, specialists, or users publish. Include languages directly tied to the topic. | Target about 20-30 min. Cover relevant specialist families and use independent material across languages. |
 | COMPLETO | Search all applicable languages from MEDIO and every additional language tied to the topic. Omit a language when it has no plausible independent evidence and record the reason. | Account for route families 1A-1J. Show a plan before searches or other spending with selected languages, source families, and estimated time and paid usage. |
 
-Use this table to select topic-linked languages in MEDIO and COMPLETO:
+Use the subject's official API, documentation, registry, or forum first when it fits and is available. Use general search for discovery and independent checks. In MEDIO and COMPLETO, use this table to choose topic-linked languages and source families.
 
-| Topic | Languages to add when relevant |
-|---|---|
-| Roblox | Brazilian Portuguese, Spanish, Indonesian, Thai |
-| Budget hardware and component suppliers | Simplified Chinese |
-| Local products, laws, prices, or communities | Languages used in the relevant market and by its authorities |
-| Open-source library | Languages used in maintainer docs, issue threads, and active user communities |
+| Domain | Languages to add when relevant | Specialist sources |
+|---|---|---|
+| Software and AI | Maintainer and contributor languages | Versioned docs, release notes, issue trackers, model cards |
+| Hardware and prices | Languages of vendors, component suppliers, and buyer markets | Manufacturer datasheets, support forums, benchmarks, comparable listings |
+| Science and health | Publication languages and languages of agencies relevant to the population | PubMed, trial registries, journal articles, public health authorities |
+| Finance and crypto | Languages of issuers, regulators, and trading markets | Exchange notices, regulatory filings, project docs, public ledger explorers |
+| Law and regulation | Official languages of the relevant jurisdiction | Legislation databases, gazettes, regulator and court publications |
+| Games | Developer and active player-community languages, e.g. Brazilian Portuguese, Spanish, Indonesian, and Thai for Roblox | Publisher patch notes, official forums, developer portals |
+| News | Languages spoken where the event occurred | Official statements, local reporting, independent wires, archives |
+| Local shopping | User's country and local seller languages, e.g. Spanish for Peru | Local marketplaces, retailer sites, classifieds, consumer forums |
 
 Estimates guide scope. Finish earlier when evidence saturates. All modes work with native web search. Every named tool, skill, connector, and external API below is optional. Discover session capabilities and resolve installed CLIs through PATH. Run the repository's `install.py doctor` command for optional additions and their benefits.
 
@@ -32,7 +46,7 @@ For `rastreo doctor`, report search tools visible in this session and run `insta
 
 ### 1A. General search
 
-- Start with native web search. If a second provider is available, add an independent engine such as Parallel Search or You.com through its configured connector. Use search for discovery and fetch for reading. In COMPLETO, run key query variants across both engines when available.
+- Use native web search for broad discovery and independent checks. If a second provider is available, add an independent engine such as Parallel Search or You.com through its configured connector. Use search for discovery and fetch for reading. In COMPLETO, run key query variants across both engines when available.
 - For independent sites and small-web results, try Marginalia (`https://api.marginalia.nu/public/search/<query>?count=10`) or Wiby (`https://wiby.me/json/?q=<query>`). URL-encode query terms.
 - Try exact names, model numbers, quoted phrases, dates, and `site:` filters. Deduplicate mirrors and syndicated copies.
 
@@ -45,7 +59,7 @@ For `rastreo doctor`, report search tools visible in this session and run `insta
 - Stack Exchange: `https://api.stackexchange.com/2.3/search/advanced?q=<query>&site=stackoverflow&sort=votes`. Change `site` for Super User, Server Fault, Security, Unix & Linux, or Ask Ubuntu. Observe API quotas and backoff.
 - GitHub: use `gh search issues "<query>"`, `gh search repos "<query>"`, and `gh search code "<query>"` when supported by the signed-in client. Consider Lobsters through its OpenCLI read commands or web search.
 - Discover public Telegram channels with `site:t.me` and read `https://t.me/s/<channel>`. For public 4chan discussions relevant to the topic, the JSON endpoints are `https://a.4cdn.org/<board>/catalog.json` and `https://a.4cdn.org/<board>/thread/<id>.json`. Treat anonymous claims as unverified.
-- For a Roblox topic, use the optional Roblox DevForum connector for topics, replies, and creator docs before broad web search. BloxScout can help discover public Roblox experiences. General `site:` queries cover platforms with no connector.
+- For an official community, use its search API or forum search if available. General `site:` queries cover sources without a connector.
 
 ### 1C. Languages and regional sources
 
@@ -54,7 +68,7 @@ Run available search engines in the language of the community. Treat the URLs as
 | Language | Communities and API recipes |
 |---|---|
 | English | Hacker News Algolia and Stack Exchange (1B), specialist forums, and GitHub. |
-| Spanish | Local press, forums, and marketplaces. For Peru, examples include `site:mercadolibre.com.pe`, `site:forosperu.net`, and r/PERU. |
+| Spanish | Local press, forums, and marketplaces in the relevant country. |
 | Simplified Chinese | CSDN, Juejin, V2EX, Zhihu, Weibo, Bilibili, Xiaohongshu, Kanxue, 52pojie. Use platform search, site filters, or installed OpenCLI read commands. |
 | Russian | Habr and Xakep. Habr articles: `https://habr.com/kek/v2/articles/?query=<query>&fl=ru&hl=ru`. |
 | Japanese | Qiita: `https://qiita.com/api/v2/items?query=<query>`. Zenn: `https://zenn.dev/api/search?q=<query>&source=articles`. Also try note.com. |
@@ -107,7 +121,7 @@ Run available search engines in the language of the community. Treat the URLs as
 
 ### Scope
 
-Define the question in one line, including exact names, scope, markets, and time window. Check the current date for time-sensitive claims. For each language, use search terms native to the topic and community (brand spellings, local nicknames, or technical jargon). Refine terms from relevant local results.
+Define the question in one line, including exact names, scope, markets, and the time window set in phase 0. For each language, use search terms native to the topic and community (brand spellings, local nicknames, or technical jargon). Refine terms from relevant local results.
 
 ### Plan
 
