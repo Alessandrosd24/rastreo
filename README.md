@@ -2,6 +2,10 @@
 
 Rastreo is a multilingual research skill for agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reports dates, coverage, and gaps.
 
+![rastreo demo: doctor, clock and a RAPIDO result](assets/demo.gif)
+
+*Doctor and clock output are real runs; the result screen summarizes [eval case 4](evals/README.md#case-4-wi-fi-6-versus-wi-fi-6e).*
+
 ## Install
 
 Requires Python 3.9 or newer; no third-party Python packages. From this repository root, install for one client:
