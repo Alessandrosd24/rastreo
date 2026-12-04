@@ -36,14 +36,13 @@ def print_doctor(session_mcps=None):
             print("  For browser-backed reads, add the Browser Bridge extension from the guide.")
         elif name == "Agent Reach":
             if not shutil.which("uv"):
-                uv_recipe = (
-                    'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"'
-                    if windows else "curl -LsSf https://astral.sh/uv/install.sh | sh"
+                uv_recipe = "winget install --id=astral-sh.uv -e" if windows else (
+                    "brew install uv" if system == "Darwin" else f"{python} install uv"
                 )
                 print(f"  Install uv first: {uv_recipe}")
-                print("  uv guide: https://docs.astral.sh/uv/getting-started/installation/")
+                print("  Other uv install methods: https://docs.astral.sh/uv/getting-started/installation/")
                 print("  Open a new terminal after installing uv.")
-            print("  Install: uv tool install https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip")
+            print("  Install: uv tool install https://github.com/Panniantong/Agent-Reach/releases/download/v1.6.1/agent-reach.zip")
             print("  If agent-reach is missing from PATH, run uv tool update-shell and open a new terminal.")
             print("  Set up the skill and default channels: agent-reach setup")
         elif name == "yt-dlp":
