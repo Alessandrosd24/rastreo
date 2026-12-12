@@ -113,15 +113,15 @@ def main():
     }
     skill_dir = skill_roots[client] / "rastreo"
     source_dir = Path(__file__).parent
-    files = {name: (source_dir / name).read_bytes() for name in ("SKILL.md", "rastreo_clock.py")}
+    files = {name: (source_dir / name).read_bytes() for name in ("SKILL.md", "rastreo_clock.py", "references/sources.md")}
     targets = {name: skill_dir / name for name in files}
 
     for name, target in targets.items():
         if target.exists() and target.read_bytes() != files[name]:
             parser.exit(1, f"Existing {name} differs and was preserved: {target}\n")
 
-    skill_dir.mkdir(parents=True, exist_ok=True)
     for name, target in targets.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
         if not target.exists():
             try:
                 with target.open("xb") as destination:

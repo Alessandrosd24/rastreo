@@ -7,7 +7,8 @@ Rastreo is two small, readable files plus an installer. You can audit all of it 
 | File | Reads | Writes | Network | Runs commands |
 |---|---|---|---|---|
 | `SKILL.md` | None | None | None | Instructions for your agent only |
-| `install.py <client>` | Its own `SKILL.md` and `rastreo_clock.py` | Copies them into the client's skill folder (for example `~/.claude/skills/rastreo/`). Never overwrites a different existing file | None | None |
+| `references/sources.md` | None | None | None | Source recipes for your agent, read on demand |
+| `install.py <client>` | Its own `SKILL.md`, `rastreo_clock.py` and `references/sources.md` | Copies them into the client's skill folder (for example `~/.claude/skills/rastreo/`). Never overwrites a different existing file | None | None |
 | `install.py doctor` | Your `PATH` and installed Python packages | Nothing | None | None. It only prints install commands for you to run yourself |
 | `rastreo_clock.py` | Local date, time zone, OS region and locale, and `~/.rastreo.json` if present | Nothing | None | On Windows, read-only PowerShell queries for time zone and region |
 
