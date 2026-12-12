@@ -21,7 +21,7 @@ Requires Python 3.9 or newer; no third-party Python packages. From this reposito
 | Cursor | `python install.py cursor` | `~/.cursor/skills/rastreo/` |
 | Gemini CLI | `python install.py gemini` | `~/.gemini/skills/rastreo/` |
 
-On Windows, use `py -3 install.py <client>`; on macOS or Linux, use `python3 install.py <client>`. The installer adds both `SKILL.md` and its clock helper. It preserves an existing installation if either file differs. Restart or reload the client if the skill does not appear.
+On Windows, use `py -3 install.py <client>`; on macOS or Linux, use `python3 install.py <client>`. The installer adds `SKILL.md`, its clock helper, and `references/sources.md` (source recipes the agent reads on demand, which keeps each run lighter). It preserves an existing installation if any file differs. Restart or reload the client if the skill does not appear.
 
 The client paths follow their current skill documentation: [Claude Code](https://code.claude.com/docs/en/skills), [Codex](https://developers.openai.com/codex/skills), [OpenCode](https://opencode.ai/docs/skills/), [Antigravity](https://antigravity.google/docs/customization-discovery?tab=cli), [Cursor](https://cursor.com/docs/skills), and [Gemini CLI](https://geminicli.com/docs/cli/skills/). OpenCode also discovers the shared `.agents/skills` directory.
 
