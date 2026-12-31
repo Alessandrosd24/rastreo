@@ -2,13 +2,13 @@
 
 Rastreo gives your AI agent access to the whole internet, in many languages. Universal: it can be used for any purpose and any topic. It runs in agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reopens the cited pages to check its quotes and reports dates, coverage, and gaps.
 
-![rastreo demo: doctor, clock and a FAST result](assets/demo-v3.gif)
+![rastreo demo: doctor, clock and a result in low mode, then called FAST](assets/demo-v3.gif)
 
 *Doctor and clock output are real runs; the result screen summarizes [eval case 4](evals/README.md#case-4-wi-fi-6-versus-wi-fi-6e).*
 
 ## Install
 
-Audit before you install: see [SECURITY.md](SECURITY.md) for exactly what each file reads, writes and runs. For a fixed version, clone a tagged release: `git clone --branch v1.0.1 https://github.com/Alessandrosd24/rastreo`.
+Audit before you install: see [SECURITY.md](SECURITY.md) for exactly what each file reads, writes and runs. For a fixed version, clone a tagged release: `git clone --branch v1.2.0 https://github.com/Alessandrosd24/rastreo`.
 
 Requires Python 3.9 or newer; no third-party Python packages. From this repository root, install for one client:
 
@@ -22,13 +22,13 @@ Requires Python 3.9 or newer; no third-party Python packages. From this reposito
 | Gemini CLI | `python install.py gemini` | `~/.gemini/skills/rastreo/` |
 | Several at once | `python install.py agents` | `~/.agents/skills/rastreo/`, read by Codex, OpenCode, Cursor and Antigravity |
 
-On Windows, use `py -3 install.py <client>`; on macOS or Linux, use `python3 install.py <client>`. The installer adds `SKILL.md`, the clock and verifier scripts, and two references the agent reads on demand: `sources.md` (source recipes) and `hosts.md` (search limits of each agent). It preserves an existing installation if any file differs. To upgrade, add `--update`: it replaces changed files and keeps each old one as `.bak`. Restart or reload the client if the skill does not appear.
+On Windows, use `py -3 install.py <client>`; on macOS or Linux, use `python3 install.py <client>`. The installer adds `SKILL.md`, the `rastreo_*.py` scripts, and two references the agent reads on demand: `sources.md` (source recipes) and `hosts.md` (search limits of each agent). It preserves an existing installation if any file differs. To upgrade, add `--update`: it replaces changed files and keeps each old one as `.bak`. Restart or reload the client if the skill does not appear.
 
 The client paths follow their current skill documentation: [Claude Code](https://code.claude.com/docs/en/skills), [Codex](https://developers.openai.com/codex/skills), [OpenCode](https://opencode.ai/docs/skills/), [Antigravity](https://antigravity.google/docs/customization-discovery?tab=cli), [Cursor](https://cursor.com/docs/skills), and [Gemini CLI](https://geminicli.com/docs/cli/skills/). OpenCode also discovers the shared `.agents/skills` directory.
 
 ## Use
 
-Ask the agent for `rastreo low`, `rastreo medium`, or `rastreo full` followed by a topic. If you do not name a mode, it asks you which one you want. The skill checks the local date/time and defaults to a rolling 30-day window. To change that window or use historical sources, run `python <skill-folder>/rastreo_clock.py --days N` or `--unlimited`; from this checkout, use `python install.py clock --days N` or `python install.py clock --unlimited`.
+Ask the agent for `rastreo low`, `rastreo medium`, or `rastreo full` followed by a topic. If you do not name a mode, it asks you which one you want. Before a full run it shows you a plan and waits for your approval. The skill checks the local date/time and defaults to a rolling 30-day window. To change that window or use historical sources, run `python <skill-folder>/rastreo_clock.py --days N` or `--unlimited`; from this checkout, use `python install.py clock --days N` or `python install.py clock --unlimited`.
 
 The clock may read `~/.rastreo.json` for `country` and `language`; otherwise it uses local OS, locale, and timezone signals. It does not need network access. Search itself requires web search in the active client. Optional integrations and tools are listed by `python install.py doctor`; none are required.
 
@@ -47,6 +47,19 @@ python rastreo_read.py https://docs.python.org/3/library/stdtypes.html https://p
 ```
 
 It opens the pages in parallel and prints the publication date it finds and the passages that contain your words, as exact text. An agent spends far fewer tokens than by loading whole pages.
+
+When a page needs JavaScript, it is opened in your installed browser with an empty temporary profile. When a site refuses programs, the public Wayback Machine copy is read and labelled with its date. Rastreo does not solve CAPTCHAs or go around paywalls, so some sites stay closed.
+
+## Videos and social networks
+
+```
+python rastreo_read.py https://www.youtube.com/watch?v=jNQXAC9IVRw --find "elephants"
+python rastreo_watch.py https://www.youtube.com/watch?v=jNQXAC9IVRw --listen
+python rastreo_search.py "en:budget wireless mouse" --sources reddit,x,youtube
+python rastreo_social.py replies https://x.com/user/status/123
+```
+
+The first reads the captions, the second transcribes the audio on your computer, and `--frames 6` saves images of the video. Network searches cover Reddit, X, YouTube, TikTok, Instagram, LinkedIn, Zhihu and others through public search engines, so results can be incomplete. These need the optional tools listed below.
 
 ## Check the citations
 
