@@ -44,7 +44,7 @@ All are third-party, optional, and installed only by you. Review their own docs 
 | Agent Reach | Reads community and media sources. The doctor pins a fixed release (v1.6.3), not "latest" |
 | Crawl4AI, Scrapling, Playwright | Run a local browser to render public pages. Rastreo limits them to public content |
 | ddgs | Sends your query to the search engines it supports. |
-| yt-dlp, MarkItDown, Docling | Read video metadata or documents. MarkItDown parses PDFs from the ledger's URLs, so keep it updated |
+| yt-dlp, pdfminer.six, Docling | Read video metadata or documents. pdfminer.six parses PDFs from the ledger's URLs, so keep it updated |
 
 ## Verify a release
 

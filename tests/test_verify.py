@@ -79,7 +79,7 @@ class VerifyTest(unittest.TestCase):
         def pdf(url, timeout):
             return "text/plain", rv.pdf_text(b"%PDF-1.4"), False
         entry = {"line": 1, "claim": "c", "url": "https://a.example/x.pdf", "quote": "some quote in a pdf"}
-        with mock.patch.dict(sys.modules, {"markitdown": None}):
+        with mock.patch.dict(sys.modules, {"pdfminer.high_level": None}):
             self.assertEqual(rv.verify([entry], fetcher=pdf)[0]["status"], "UNCHECKED")
 
     def test_public_api_addresses(self):

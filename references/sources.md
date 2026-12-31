@@ -61,7 +61,7 @@ Run available search engines in the language of the community. Treat the URLs as
 - Delegate platform-specific lookups to the optional `agent-reach` skill or CLI for YouTube transcripts, Bilibili, V2EX, RSS, and related sources. Use the local capability report as a guide and record the outcome of actual reads.
 - Try OpenCLI's YouTube comments and transcript read commands. Search YouTube with `yt-dlp --no-update --flat-playlist --print "%(title)s | %(channel)s | %(url)s" "ytsearch6:<query>"` when installed. Use captions if available.
 - For secondary video sources such as Odysee, try a platform search or site filter when relevant.
-- For audio the user may process, use a configured local transcriber such as faster-whisper when captions are missing. Cite timestamps. For PDF, DOCX, or scans, use optional MarkItDown (`markitdown <file>`), or Docling for scans and complex tables.
+- For audio the user may process, use a configured local transcriber such as faster-whisper when captions are missing. Cite timestamps. `rastreo_read.py` reads PDFs with pdfminer.six. For DOCX use optional MarkItDown (`markitdown <file>`), and Docling for scans and complex tables.
 
 ### 1E. Academic
 

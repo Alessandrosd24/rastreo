@@ -174,13 +174,13 @@ def ascii_url(url):
 
 
 def pdf_text(body):
-    """Read a PDF with the optional markitdown package."""
+    """Read a PDF with the optional pdfminer.six package."""
     try:
-        from markitdown import MarkItDown
+        from pdfminer.high_level import extract_text
     except ImportError:
-        raise ValueError("PDF: install markitdown[pdf] to check it") from None
+        raise ValueError("PDF: install pdfminer.six to check it") from None
     try:
-        return MarkItDown().convert_stream(io.BytesIO(body), file_extension=".pdf").text_content
+        return extract_text(io.BytesIO(body))
     except Exception as error:  # the converter raises many library-specific types
         raise ValueError(f"PDF could not be read ({type(error).__name__})") from error
 

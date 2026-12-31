@@ -60,7 +60,7 @@ Research agents sometimes cite pages that do not exist or do not say what they c
 python rastreo_verify.py ledger.jsonl
 ```
 
-It separates quotes that are missing (`NOT_FOUND`), pages that do not exist (`DEAD_LINK`) and pages it could not read (`UNCHECKED`: blocked, JavaScript-only, or a PDF without MarkItDown installed). It also points out numbers that are in the claim but not in the quote, and identical text on several sites. The exit code is 1 if a citation failed. You can use it on any ledger, with or without the skill.
+It separates quotes that are missing (`NOT_FOUND`), pages that do not exist (`DEAD_LINK`) and pages it could not read (`UNCHECKED`: blocked, JavaScript-only, or a PDF without pdfminer.six installed). It also points out numbers that are in the claim but not in the quote, and identical text on several sites. The exit code is 1 if a citation failed. You can use it on any ledger, with or without the skill.
 
 It checks that the words are on the page. It cannot tell whether they support the claim or whether the page is right.
 
@@ -85,7 +85,7 @@ Only your client's native web search is required. Everything below is optional: 
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | The same without building anything, but slower and with more memory |
 | Chrome, Edge, Chromium or Brave | Pages that need JavaScript, opened in an empty temporary profile |
 | [ddgs](https://github.com/deedy5/ddgs) | General web search inside `rastreo_search.py`, in many regions, with no API key |
-| [MarkItDown](https://github.com/microsoft/markitdown) | Quotes checked inside PDFs |
+| [pdfminer.six](https://github.com/pdfminer/pdfminer.six) | Reading PDFs and checking quotes inside them |
 | [Docling](https://github.com/docling-project/docling) | Scans and documents with complex tables |
 | [Crawl4AI](https://github.com/unclecode/crawl4ai) | JavaScript-heavy pages and bounded site crawls |
 | [Scrapling](https://github.com/D4Vinci/Scrapling) | Pages behind anti-bot protection (public content only) |

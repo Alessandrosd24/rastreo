@@ -17,7 +17,7 @@ TOOLS = (
     ("faster-whisper", (), ("faster_whisper",), "Heavier transcriber, used when rastreo-listen is missing (also needs ffmpeg).", "https://github.com/SYSTRAN/faster-whisper"),
     ("Crawl4AI", ("crwl", "crawl4ai", "crawl4ai-doctor"), ("crawl4ai",), "Renders JavaScript pages and extracts Markdown.", "https://docs.crawl4ai.com/core/installation/"),
     ("ddgs", ("ddgs",), ("ddgs",), "Adds general web search, with no API key, to rastreo_search.py.", "https://github.com/deedy5/ddgs"),
-    ("MarkItDown", ("markitdown",), ("markitdown",), "Lets rastreo_verify.py check quotes inside PDFs; also converts office files.", "https://github.com/microsoft/markitdown"),
+    ("pdfminer.six", (), ("pdfminer",), "Lets rastreo read PDFs and check quotes inside them.", "https://github.com/pdfminer/pdfminer.six"),
     ("Docling", ("docling",), ("docling",), "Heavier document converter with OCR for scans and complex tables.", "https://docling-project.github.io/docling/getting_started/installation/"),
     ("Scrapling", ("scrapling", "scrapling-mcp"), ("scrapling",), "Adds adaptive parsing and browser-backed crawling.", "https://scrapling.readthedocs.io/en/latest/"),
 )
@@ -72,8 +72,8 @@ def print_doctor(session_mcps=None):
             print("  Set up browser dependencies: crawl4ai-setup")
         elif name == "ddgs":
             print(f"  Install: {python} install -U ddgs")
-        elif name == "MarkItDown":
-            print(f'  Install: {python} install -U "markitdown[pdf]"')
+        elif name == "pdfminer.six":
+            print(f"  Install: {python} install -U pdfminer.six")
         elif name == "Docling":
             if system == "Darwin" and platform.machine() == "x86_64":
                 print('  With Python 3.12: python3 -m pip install "docling[mac_intel]"')
