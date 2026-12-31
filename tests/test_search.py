@@ -19,6 +19,10 @@ RSS = """<rss><channel>
 )
 
 
+BING = """<rss><channel><item><title>Piece</title>
+<link>http://www.bing.com/news/apiclick.aspx?ref=x&amp;url=https%3a%2f%2fpaper.example%2fa%3fid%3d1&amp;c=1</link></item></channel></rss>"""
+
+
 def answer(text):
     return lambda url, timeout: ("text/xml", text, False)
 
@@ -32,7 +36,7 @@ class SearchTest(unittest.TestCase):
 
     def test_old_results_are_dropped_and_publisher_is_shown(self):
         results, note = rs.search("news", ("en", "US", "x"), 30, 5, 1, answer(RSS))
-        self.assertEqual([(title, url) for _, title, url in results], [("Fresh & new", "https://paper.example")])
+        self.assertEqual([(title, url) for _, title, url in results], [("Fresh & new", "no article link, site:paper.example")])
         self.assertEqual(note, "1 shown of 1")
 
     def test_zero_days_keeps_everything(self):
@@ -54,6 +58,30 @@ class SearchTest(unittest.TestCase):
         self.assertEqual([rs.web_region(*pair) for pair in (("ko", "KR"), ("ja", "JP"), ("zh", "TW"), ("es", "PE"))], ["kr-kr", "jp-jp", "tw-tzh", "pe-es"])
         with mock.patch.dict(sys.modules, {"ddgs": None}):
             self.assertIn("not installed", rs.search("web", ("en", "US", "x"), 30, 5, 1)[1])
+
+    def test_bing_news_gives_the_article_address(self):
+        results, _ = rs.search("bingnews", ("en", "US", "x"), 30, 5, 1, answer(BING))
+        self.assertEqual(results, [("undated", "Piece", "https://paper.example/a?id=1")])
+
+    def test_github_repositories_keep_stars_and_window(self):
+        page = '{"items": [{"full_name": "a/b", "stargazers_count": 7, "description": null, "html_url": "https://github.com/a/b", "pushed_at": "%s"}]}' % NOW.isoformat()
+        results, _ = rs.search("github", ("en", "US", "x"), 30, 5, 1, answer(page))
+        self.assertEqual([row[1:] for row in results], [("a/b (7 stars)", "https://github.com/a/b")])
+        self.assertIn("pushed%3A%3E%3D", rs.github_url("repositories", "x", 30, "pushed"))
+
+    def test_forum_waits_once_when_asked(self):
+        calls = []
+        def busy(url, timeout):
+            calls.append(url)
+            raise urllib.error.HTTPError(url, 429, "", {"Retry-After": "3"}, None)
+        with mock.patch.object(rs.time, "sleep") as sleep:
+            self.assertEqual(rs.search("roblox", ("en", "US", "x"), 30, 5, 1, busy)[1], "unavailable (HTTP 429)")
+        self.assertEqual((len(calls), sleep.call_args.args), (2, (4,)))
+
+    def test_devforum_query_keeps_the_window(self):
+        since = f"{NOW - timedelta(days=30):%Y-%m-%d}"
+        self.assertTrue(rs.devforum_url("x", 30).endswith(f"after%3A{since}"))
+        self.assertNotIn("after", rs.devforum_url("x", 0))
 
     def test_dates_and_titles(self):
         self.assertEqual(rs.parse_date("2026-12-01T10:00:00.123Z").date().isoformat(), "2026-12-01")

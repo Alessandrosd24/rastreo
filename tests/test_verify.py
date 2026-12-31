@@ -82,6 +82,18 @@ class VerifyTest(unittest.TestCase):
         with mock.patch.dict(sys.modules, {"markitdown": None}):
             self.assertEqual(rv.verify([entry], fetcher=pdf)[0]["status"], "UNCHECKED")
 
+    def test_public_api_addresses(self):
+        self.assertEqual(rv.public_api("https://pypi.org/project/requests/"), "https://pypi.org/pypi/requests/json")
+        self.assertEqual(rv.public_api("https://www.npmjs.com/package/@types/node"), "https://registry.npmjs.org/@types/node/latest")
+        self.assertEqual(rv.public_api("https://pypi.org.evil.example/project/x"), "https://pypi.org.evil.example/project/x")
+
+    def test_dominant_site_is_reported(self):
+        def rows(*hosts):
+            return [{"status": "VERIFIED", "url": f"https://{host}/x"} for host in hosts]
+        self.assertEqual(rv.dominant_site(rows("a.example", "a.example", "b.example")), ("a.example", 2, 3))
+        self.assertIsNone(rv.dominant_site(rows("a.example", "a.example", "b.example", "c.example")))
+        self.assertIsNone(rv.dominant_site([]))
+
     def test_redirect_to_local_address_is_refused(self):
         with self.assertRaises(ValueError):
             rv.PublicRedirects().redirect_request(None, None, 302, "", {}, "http://127.0.0.1/admin")

@@ -12,8 +12,10 @@ import http.client
 import json
 import re
 import sys
+from threading import Lock
+import time
 import urllib.error
-from urllib.parse import quote_plus
+from urllib.parse import parse_qs, quote_plus, urlsplit
 import xml.etree.ElementTree as ET
 
 from rastreo_verify import fetch
@@ -21,6 +23,8 @@ from rastreo_verify import fetch
 
 WORKERS = 12
 TITLE_CHARS = 140
+MAX_WAIT = 12
+DEVFORUM = Lock()  # the forum answers 429 to parallel searches
 # Main news edition for each language; a region in the query (es-PE) replaces it.
 EDITIONS = {
     "ar": "EG", "bn": "BD", "cs": "CZ", "da": "DK", "de": "DE", "el": "GR", "en": "US", "es": "MX", "fa": "IR", "fr": "FR",
@@ -42,10 +46,37 @@ def news_url(query, language, region, days):
 
 
 def news_items(text):
-    """Give the publisher's address: the feed's own links are long redirects that readers cannot follow."""
+    """Name the publisher only: the feed's own links are redirects that readers cannot follow."""
     for item in ET.fromstring(text).iter("item"):
         source = item.find("source")
-        yield item.findtext("title"), source.get("url") if source is not None else item.findtext("link"), item.findtext("pubDate")
+        site = urlsplit(source.get("url") or "").hostname if source is not None else None
+        yield item.findtext("title"), f"no article link, site:{site}" if site else item.findtext("link"), item.findtext("pubDate")
+
+
+def bing_url(query, language, region):
+    return f"https://www.bing.com/news/search?q={quote_plus(query)}&format=rss&setlang={language}&cc={region}"
+
+
+def bing_items(text):
+    """Bing wraps news links; the article's address is in the url parameter."""
+    for item in ET.fromstring(text).iter("item"):
+        link = item.findtext("link") or ""
+        yield item.findtext("title"), parse_qs(urlsplit(link).query).get("url", [link])[0], item.findtext("pubDate")
+
+
+def github_url(kind, query, days, field):
+    since = f" {field}:>={datetime.now(timezone.utc) - timedelta(days=days):%Y-%m-%d}" if days else ""
+    return f"https://api.github.com/search/{kind}?q={quote_plus(query + since)}&per_page=20"
+
+
+def devforum_url(query, days, scope=""):
+    after = f" after:{datetime.now(timezone.utc) - timedelta(days=days):%Y-%m-%d}" if days else ""
+    return f"https://devforum.roblox.com/search.json?q={quote_plus(query + scope + after)}"
+
+
+def devforum_items(text):
+    for topic in json.loads(text).get("topics", []):
+        yield topic["title"], f"https://devforum.roblox.com/t/{topic['id']}", topic["created_at"]
 
 
 def rss_items(text):
@@ -81,11 +112,16 @@ def crossref_date(item):
 # name: (languages it serves or None for all, URL builder, result reader)
 SOURCES = {
     "web": (None, None, None),
+    "bingnews": (None, lambda q, l, r, d: bing_url(q, l, r), bing_items),
     "news": (None, news_url, news_items),
     "wikipedia": (None, lambda q, l, r, d: f"https://{l}.wikipedia.org/w/api.php?action=query&list=search&srsearch={quote_plus(q)}&srlimit=10&format=json",
                   lambda t, l: ((x["title"], f"https://{l}.wikipedia.org/?curid={x['pageid']}", None) for x in json.loads(t)["query"]["search"])),
     "hackernews": ({"en"}, lambda q, l, r, d: f"https://hn.algolia.com/api/v1/search?query={quote_plus(q)}&tags=story&hitsPerPage=20" + (f"&numericFilters=created_at_i%3E{int(datetime.now(timezone.utc).timestamp()) - d * 86400}" if d else ""),
                    lambda t: ((f"{x['title']} ({x['points']} points)", f"https://news.ycombinator.com/item?id={x['objectID']}", x["created_at"]) for x in json.loads(t)["hits"])),
+    "github": (None, lambda q, l, r, d: github_url("repositories", q, d, "pushed"),
+               lambda t: ((f"{x['full_name']} ({x['stargazers_count']} stars) {x['description'] or ''}", x["html_url"], x["pushed_at"]) for x in json.loads(t)["items"])),
+    "githubissues": ({"en"}, lambda q, l, r, d: github_url("issues", q + " is:issue", d, "updated"),
+                     lambda t: ((f"[{x['state']}] {x['title']}", x["html_url"], x["updated_at"]) for x in json.loads(t)["items"])),
     "stackoverflow": ({"en"}, lambda q, l, r, d: f"https://api.stackexchange.com/2.3/search/advanced?q={quote_plus(q)}&site=stackoverflow&sort=relevance&pagesize=20",
                       lambda t: ((x["title"], x["link"], x["last_activity_date"]) for x in json.loads(t)["items"])),
     "bluesky": (None, lambda q, l, r, d: f"https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q={quote_plus(q)}&lang={l}&limit=20&sort=top",
@@ -107,14 +143,14 @@ SOURCES = {
                  lambda t: (((x.get("title") or [""])[0], x["URL"], crossref_date(x)) for x in json.loads(t)["message"]["items"])),
     "europepmc": ({"en"}, lambda q, l, r, d: f"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query={quote_plus(q)}&format=json&pageSize=20",
                   lambda t: ((x["title"], f"https://europepmc.org/article/{x['source']}/{x['id']}", x.get("firstPublicationDate")) for x in json.loads(t)["resultList"]["result"])),
-    "roblox": ({"en"}, lambda q, l, r, d: f"https://devforum.roblox.com/search.json?q={quote_plus(q)}",
-               lambda t: ((x["title"], f"https://devforum.roblox.com/t/{x['id']}", x["created_at"]) for x in json.loads(t).get("topics", []))),
+    "robloxnews": ({"en"}, lambda q, l, r, d: devforum_url(q, d, " #updates:announcements order:latest"), devforum_items),
+    "roblox": ({"en"}, lambda q, l, r, d: devforum_url(q, d), devforum_items),
 }
 TOPICS = {
-    "general": ("web", "news", "wikipedia"),
-    "tech": ("web", "news", "hackernews", "stackoverflow", "lemmy", "bluesky", "v2ex", "csdn", "juejin", "habr", "qiita", "zenn"),
+    "general": ("web", "bingnews", "news", "wikipedia"),
+    "tech": ("web", "bingnews", "news", "github", "githubissues", "hackernews", "stackoverflow", "lemmy", "bluesky", "v2ex", "csdn", "juejin", "habr", "qiita", "zenn"),
     "science": ("europepmc", "crossref", "wikipedia", "news"),
-    "roblox": ("roblox",),
+    "roblox": ("robloxnews", "roblox", "web", "bingnews"),
 }
 
 
@@ -147,6 +183,21 @@ def clean(title):
     return text if len(text) <= TITLE_CHARS else text[:TITLE_CHARS - 3] + "..."
 
 
+def fetch_politely(name, url, timeout, fetcher):
+    """Query the forum one search at a time and, if it asks for a short wait, wait once."""
+    if not name.startswith("roblox"):
+        return fetcher(url, timeout)
+    with DEVFORUM:
+        try:
+            return fetcher(url, timeout)
+        except urllib.error.HTTPError as error:
+            wait = (error.headers or {}).get("Retry-After") or ""
+            if error.code != 429 or not wait.isdecimal() or int(wait) > MAX_WAIT:
+                raise
+            time.sleep(int(wait) + 1)
+            return fetcher(url, timeout)
+
+
 def search(name, query, days, limit, timeout, fetcher=fetch):
     """Return (results, note). A failing source never stops the others."""
     if name == "web":
@@ -154,7 +205,7 @@ def search(name, query, days, limit, timeout, fetcher=fetch):
     language, region, words = query
     _, build, read = SOURCES[name]
     try:
-        _, text, _ = fetcher(build(words, language, region, days), timeout)
+        _, text, _ = fetch_politely(name, build(words, language, region, days), timeout, fetcher)
         rows = list(read(text, language) if name == "wikipedia" else read(text))
     except urllib.error.HTTPError as error:
         return [], f"unavailable (HTTP {error.code})"
@@ -201,7 +252,7 @@ def main(argv=None):
             if (title, url) not in seen:
                 seen.add((title, url))
                 print(f"- {date} {title} | {url}")
-    print("\nThese are leads. Open a page before relying on it. News lines give the publisher's site: search the title to find the article.")
+    print("\nThese are leads. Open a page before relying on it. For lines without an article link, search the title.")
     return 0 if seen else 1
 
 

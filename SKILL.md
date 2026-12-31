@@ -19,14 +19,25 @@ When the answer depends on a local market, use the country named in the request,
 
 You already know how to search, split a question and write a summary. Do that your own way. Follow this skill for what agents do not do reliably on their own: a real clock and local market, sources in other languages, communities behind awkward routes, quotes checked against the live page, and an honest list of what was not covered. If one or two searches settle the question, answer and stop.
 
+## Your memory is not a source
+
+Your training ends at a cutoff date, and you may not notice what changed since. The clock gives today's date; your memory does not.
+
+- Use memory only to choose search words. Every fact in the answer comes from a page opened or a result found in this run.
+- Versions, prices, limits, laws, office holders, product names and "latest" or "current" anything: always look them up, even when you feel sure.
+- Do not put a year or version you remember into every query. Run at least one query without it, so that newer ones can appear.
+- If a page contradicts your memory, check the page's date and the official record, then follow the evidence. Never call something false or nonexistent because you do not know it.
+- If you must include something you could not look up, label it "from memory, not checked".
+
 ## Fast path
 
-Use this for FAST, and as the first pass of MEDIUM and FULL. Four commands do most of the work, so aim for about 10 tool calls in FAST. `<dir>` is this skill's folder.
+Use this for FAST, and as the first pass of MEDIUM and FULL. A few commands do most of the work, so aim for about 10 tool calls in FAST. `<dir>` is this skill's folder.
 
-1. **Search** every language in one call: `python <dir>/rastreo_search.py "en:<query>" "zh:<query in Chinese>" "ru:<query in Russian>" --topic general|tech|science|roblox --days 30 --limit 4`. It also prints the local time and the window, so FAST does not need the clock unless the answer depends on a local market. Use native search for the gaps, mainly official pages.
+1. **Search** every language in one call: `python <dir>/rastreo_search.py "en:<query>" "zh:<query in Chinese>" "ru:<query in Russian>" --topic general|tech|science|roblox --days 30 --limit 4`. Set `--days` to the period the question asks about, not always 30. Use 2-4 plain keywords per query, and add a second query with other words for the same language instead of one long phrase. It also prints the local time and the window, so FAST does not need the clock unless the answer depends on a local market. Use native search for the gaps, mainly official pages.
 2. **Read** the best 4-6 pages in one call: `python <dir>/rastreo_read.py <url> <url> ... --find "word, word, number"`. It prints only the matching passages, as exact text. Repeat it with other words before fetching a whole page.
-3. **Write the ledger** in one go, copying quotes from those passages.
-4. **Verify** it once with `rastreo_verify.py`, fix what failed, and answer.
+3. **Close the gaps once.** List what the question asks and what is still missing, then send all remaining searches and reads together in one batch. Do not add rounds after that unless a main claim is contradicted.
+4. **Write the ledger** in one go, copying quotes from those passages.
+5. **Verify** it once with `rastreo_verify.py`, fix what failed, and answer.
 
 Batch independent calls and do not reread what you already have. Open `references/sources.md` only when the search leaves a gap or the mode is MEDIUM or FULL, and `references/hosts.md` only when a tool is missing, blocked or stale.
 
@@ -84,6 +95,8 @@ Copy the words, never a paraphrase. A quote taken from a search excerpt counts o
 ### Cross-check
 
 - **Go to the record.** When a page simply states the answer, look for what it rests on: the release note, filing, dataset, commit or first-hand report. If the record and the page disagree, follow the record and report the conflict. Do not settle it by counting pages.
+- **"What changed" questions need a list, not one topic.** Search the whole period for each kind of change the question covers, and open the official changelog, announcements or release notes for it. Report changes announced earlier that took effect inside the period, and the reverse.
+- **"Nothing changed" is a claim.** State it only after opening the official record for that period. Otherwise write "not found" and name what you did not open.
 - **Search against yourself.** For each main conclusion, run one search for evidence that it is wrong or outdated.
 - **Compare like with like.** Same version, date, market and unit. A source that narrows or qualifies a claim does not contradict it. Mark each source as supports, contradicts or does not address.
 - **Count origins, not pages.** Translations, syndicated copies and articles citing the same report are one source.
@@ -98,6 +111,7 @@ Run `python <skill-folder>/rastreo_verify.py <ledger.jsonl>` before writing. It 
 - `UNCHECKED`: blocked or JavaScript page, or a PDF without `markitdown` installed. Confirm it with another reader or label it unverified.
 - `check: the claim says ...`: the quote does not contain that number. Quote the sentence that does.
 - `SAME TEXT`: count those sites as one source.
+- `ONE SITE`: most claims rest on a single site. Look for an independent one, or say so in the report.
 
 `VERIFIED` only proves that the words are on the page. Judge whether they support the claim. Rerun after fixes, at most twice. If the script cannot run, say so in the report.
 

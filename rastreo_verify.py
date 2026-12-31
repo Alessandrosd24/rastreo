@@ -29,6 +29,13 @@ WORKERS = 8
 NUMBER = r"\d+(?:[.,]\d+)*"
 GONE = {404, 410}
 FAILURES = {"NOT_FOUND", "DEAD_LINK", "INVALID"}
+# Pages that block readers or need JavaScript, and the public address their owner offers for programs.
+PUBLIC_APIS = (
+    (r"https://pypi\.org/project/([\w.-]+)/?$", r"https://pypi.org/pypi/\1/json"),
+    (r"https://www\.npmjs\.com/package/((?:@[\w.-]+/)?[\w.-]+)/?$", r"https://registry.npmjs.org/\1/latest"),
+    (r"https://pubmed\.ncbi\.nlm\.nih\.gov/(\d+)/?$", r"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=\1&rettype=abstract&retmode=text"),
+    (r"https://bsky\.app/profile/([\w.:-]+)/post/(\w+)/?$", r"https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri=at://\1/app.bsky.feed.post/\2"),
+)
 NEXT_STEP = {
     "NOT_FOUND": "the page opened but does not contain the quote: reread it, then fix the quote or drop the claim",
     "DEAD_LINK": "the page does not exist: find the real URL or drop the claim",
@@ -189,10 +196,17 @@ def page_text(kind, raw):
     return "".join(parser.parts)
 
 
+def public_api(url):
+    for pattern, address in PUBLIC_APIS:
+        if re.match(pattern, url):
+            return re.sub(pattern, address, url)
+    return url
+
+
 def read_page(url, timeout, fetcher=fetch):
     """Return (status, detail, visible text, raw source). Status is None when the page was read."""
     try:
-        kind, raw, truncated = fetcher(ascii_url(url), timeout)
+        kind, raw, truncated = fetcher(public_api(ascii_url(url)), timeout)
     except urllib.error.HTTPError as error:
         return ("DEAD_LINK" if error.code in GONE else "UNCHECKED"), f"HTTP {error.code}", "", ""
     except (OSError, ValueError, http.client.HTTPException, zlib.error) as error:
@@ -255,6 +269,13 @@ def shared_quotes(results):
     return [sorted(group) for group in hosts.values() if len(group) > 1]
 
 
+def dominant_site(results):
+    """The site behind more than half of the usable claims, when there are at least three."""
+    hosts = [urllib.parse.urlsplit(item["url"]).hostname for item in results if item["status"] != "INVALID"]
+    top = max(set(hosts), key=hosts.count, default=None)
+    return (top, hosts.count(top), len(hosts)) if len(hosts) >= 3 and hosts.count(top) * 2 > len(hosts) else None
+
+
 def print_report(results):
     counts = {}
     for item in results:
@@ -267,6 +288,9 @@ def print_report(results):
             print(f"  check: the claim says {', '.join(item['missing_numbers'])}, the quote does not")
     for group in shared_quotes(results):
         print(f"SAME TEXT on {', '.join(group)}: count as one source")
+    dominant = dominant_site(results)
+    if dominant:
+        print("ONE SITE: {} supports {} of {} claims".format(*dominant))
     print("Total: " + ", ".join(f"{count} {status}" for status, count in sorted(counts.items())))
     print("VERIFIED means the words are on the page. Whether they support the claim is still your judgment.")
 
