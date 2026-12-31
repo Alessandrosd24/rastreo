@@ -1,6 +1,6 @@
 ---
 name: rastreo
-description: Research any topic on the live web, social networks and video, in any language, and check every quote against its page. Use for "rastreo low", "rastreo medium", "rastreo full", "rastreo doctor", fact-checking, comparing products or prices, finding what changed, troubleshooting with real users' reports, watching or listening to a video, or deep web research (aliases: fast, rapido, medio, completo).
+description: Use before any web search when the user asks to research, investigate or look something up on the internet, asks what people think of something, what changed, whether it is true, which to buy or how to fix it ("investiga", "busca en internet", "que opina la gente"), or names "rastreo low", "medium", "full" or "doctor" (fast, rapido, medio, completo). Searches the live web, social networks and video in any language, and checks every quote against its page. Not for a single known URL or a question about local files.
 ---
 
 # Rastreo
@@ -15,7 +15,7 @@ description: Research any topic on the live web, social networks and video, in a
 | **medium** | A comparison or decision | English and the 3-5 where the topic's makers, experts or users publish | 10-15, several kinds | about 25 |
 | **full** | Everything available | Every language with plausible independent evidence | Every relevant family in `references/sources.md` | Show a plan first, with languages, sources, time and cost |
 
-Recommend a mode, but do not pick it. Only when nobody can answer, as in a scheduled run or a subagent, use low and say so. Finish earlier when new sources stop adding facts. If one or two searches settle the question, answer and stop.
+Recommend a mode, but do not pick it. Only when nobody can answer, as in a scheduled run or a subagent, use **low**, never a larger one, and say so. Finish earlier when new sources stop adding facts. If one or two searches settle the question, answer and stop.
 
 ## Your memory is not a source
 
@@ -29,6 +29,8 @@ Your training has a cutoff and you may not notice what changed since.
 
 ## Steps
 
+**Every run, in every mode, uses the three scripts:** `rastreo_search.py` for the first search, `rastreo_read.py` for the pages, `rastreo_verify.py` before answering. Your own web search joins them as the second engine, never replaces them. Without the verifier's totals the research is not finished: do not present it as checked.
+
 `<dir>` is this skill's folder. Call the scripts by path and never `cd` into it: files you write belong in the user's working directory. Read `references/local.md` first if it exists. Send independent calls together.
 
 1. **Search** all languages in one call:
@@ -36,7 +38,7 @@ Your training has a cutoff and you may not notice what changed since.
    - Topics, joined with commas: general, tech, ai, security, science, health, law, finance, shopping, travel, culture, games, apps, social.
    - One network: `--sources` with reddit, x, youtube, tiktok, instagram, facebook, linkedin, telegram, threads, zhihu, xiaohongshu and others. One site: `--site <host>`. A Discourse forum: `--forum <host>`. A Stack Exchange site: `--stack <name>`.
    - Use 2-4 plain words per query, in the words that community uses. Set `--days` to the period the question asks about; 0 means any date.
-   - Then cover its "Still to check" lines with your own web search, which also serves as the second engine.
+   - Then always run your own web search too, in the same step: it finds pages the script misses. Cover the "Still to check" lines and, when opinions matter, search the topic with "reddit", "hacker news" and "forum". Read those threads with `rastreo_read.py`.
 2. **Read** the best pages in one call: `python <dir>/rastreo_read.py <url> <url> --find "word, word, number"`. It prints only the matching passages. It also reads pages that need JavaScript, video captions, posts on X and TikTok, and the archived copy of a page that refuses programs. `--as-of YYYY-MM-DD` shows a page as it was. Try other words before fetching a whole page.
 3. **Go deeper only if it matters:**
    - Video without captions: `python <dir>/rastreo_watch.py <url> --listen --find "words"`. What it shows: `--frames 6`, then open the images.
