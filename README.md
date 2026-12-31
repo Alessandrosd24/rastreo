@@ -81,7 +81,8 @@ Only your client's native web search is required. Everything below is optional: 
 | [Agent Reach (MIT)](https://github.com/Panniantong/Agent-Reach) | YouTube and Bilibili transcripts, RSS and community sources |
 | `gh` (GitHub CLI) | Issues, code and repository search |
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Video captions, and the audio and images of a video |
-| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and ffmpeg | Listening to videos and podcasts without captions, on your computer |
+| `rastreo-listen` (in `listen/`, built on [TinyASR](https://github.com/dkaraush/tinyasr)) and ffmpeg | Listening to videos and podcasts without captions, on your computer, with about 100 MB of memory |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | The same without building anything, but slower and with more memory |
 | Chrome, Edge, Chromium or Brave | Pages that need JavaScript, opened in an empty temporary profile |
 | [ddgs](https://github.com/deedy5/ddgs) | General web search inside `rastreo_search.py`, in many regions, with no API key |
 | [MarkItDown](https://github.com/microsoft/markitdown) | Quotes checked inside PDFs |

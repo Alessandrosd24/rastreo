@@ -15,7 +15,7 @@ Rastreo is a few small, readable files plus an installer. You can audit all of i
 | `rastreo_read.py` | Nothing | Nothing | GET requests to the URLs you give it, and their redirects; other routes through `rastreo_open.py` | See `rastreo_open.py` |
 | `rastreo_open.py` | Nothing | A temporary browser profile, deleted afterwards | When a page cannot be read normally: loads it in your installed browser, or sends its URL to archive.org. Sends video URLs to `yt-dlp` | Your installed browser (headless) and `yt-dlp` |
 | `rastreo_social.py` | Free memory | A separate Chrome profile in `~/.local/share/rsrc`, which keeps your Reddit session until you delete it | Through `rsrc`: X posts from the public FxTwitter service, and reddit.com with the account you signed in to. While its window is open, other programs on your computer could control it | `rsrc`, Google Chrome, `taskkill` |
-| `rastreo_watch.py` | Nothing | A transcript and images in a new temporary folder that is kept for you | Downloads the video or audio you name; the first `--listen` downloads the speech model from Hugging Face | `yt-dlp`, `ffmpeg`, `ffprobe` |
+| `rastreo_watch.py` | Nothing | A transcript and images in a new temporary folder that is kept for you | Downloads the video or audio you name; the first `--listen` in a language downloads its speech model from GitHub (a fixed TinyASR version, kept in `~/.cache/rastreo`) or, with faster-whisper, from Hugging Face | `yt-dlp`, `ffmpeg`, `ffprobe`, `rastreo-listen` |
 | `rastreo_verify.py` | The ledger file you give it | Nothing | GET requests to the URLs in that ledger, and their redirects; other routes through `rastreo_open.py` | See `rastreo_open.py` |
 
 Do not put private information in search queries. No API key or account is used.

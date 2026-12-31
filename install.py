@@ -13,7 +13,8 @@ TOOLS = (
     ("rsrc", ("rsrc",), (), "Lets rastreo_social.py read replies on X without an account, and live Reddit with yours.", "https://github.com/SamuelZ12/research-sources"),
     ("Agent Reach", ("agent-reach",), (), "Adds read-only access to community and media sources.", "https://github.com/Panniantong/Agent-Reach/blob/main/docs/install.md"),
     ("yt-dlp", ("yt-dlp",), ("yt_dlp",), "Lets rastreo read video captions, and listen to or look at a video.", "https://github.com/yt-dlp/yt-dlp/wiki/Installation"),
-    ("faster-whisper", (), ("faster_whisper",), "Lets rastreo_watch.py transcribe audio on this computer (also needs ffmpeg).", "https://github.com/SYSTRAN/faster-whisper"),
+    ("rastreo-listen", ("rastreo-listen",), (), "Lets rastreo_watch.py transcribe 75 languages with about 100 MB of memory (also needs ffmpeg).", "https://github.com/dkaraush/tinyasr"),
+    ("faster-whisper", (), ("faster_whisper",), "Heavier transcriber, used when rastreo-listen is missing (also needs ffmpeg).", "https://github.com/SYSTRAN/faster-whisper"),
     ("Crawl4AI", ("crwl", "crawl4ai", "crawl4ai-doctor"), ("crawl4ai",), "Renders JavaScript pages and extracts Markdown.", "https://docs.crawl4ai.com/core/installation/"),
     ("ddgs", ("ddgs",), ("ddgs",), "Adds general web search, with no API key, to rastreo_search.py.", "https://github.com/deedy5/ddgs"),
     ("MarkItDown", ("markitdown",), ("markitdown",), "Lets rastreo_verify.py check quotes inside PDFs; also converts office files.", "https://github.com/microsoft/markitdown"),
@@ -61,6 +62,8 @@ def print_doctor(session_mcps=None):
             print("  Set up the skill and default channels: agent-reach setup")
         elif name == "yt-dlp":
             print(f'  Install: {python} install -U "yt-dlp[default]"')
+        elif name == "rastreo-listen":
+            print("  Needs Rust (https://rustup.rs). From this checkout: cargo install --locked --path listen")
         elif name == "faster-whisper":
             print(f"  Install: {python} install -U faster-whisper")
             print("  ffmpeg: https://ffmpeg.org/download.html")

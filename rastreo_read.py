@@ -95,7 +95,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("urls", nargs="+", metavar="URL")
     parser.add_argument("--find", required=True, help="comma-separated words, in the language of the pages")
-    parser.add_argument("--chars", type=int, default=1200, help="most text to print per page (default 1200)")
+    parser.add_argument("--chars", type=int, default=800, help="most text to print per page (default 800)")
     parser.add_argument("--timeout", type=float, default=12)
     parser.add_argument("--as-of", default="", metavar="YYYY-MM-DD", help="read the public archived copy closest to this date")
     args = parser.parse_args(argv)

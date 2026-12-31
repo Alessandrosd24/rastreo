@@ -48,6 +48,23 @@ class WatchTest(unittest.TestCase):
             self.assertTrue(all(path.stat().st_size for _, path in saved))
 
 
+class ListenTest(unittest.TestCase):
+    def test_model_is_chosen_by_language(self):
+        self.assertEqual([rw.model_for(code) for code in ("es-PE", "de", "ru", "zh", "xx")], ["en-es-it-pt", "fr-de", "en-ru-uk", "zh", None])
+
+    def test_language_is_detected_only_when_not_given(self):
+        for given, expected in (("", ["ffmpeg", "detect", "text"]), ("es", ["ffmpeg", "text"])):
+            steps = []
+
+            def run(command, timeout, given=None):
+                steps.append(command[1] if command[0] == "rastreo-listen" else command[0])
+                return {"detect": b"es\n", "text": b" hola a todos\n"}.get(steps[-1], b"audio")
+
+            with mock.patch.object(rw, "run", run), mock.patch.object(rw, "model_file", str), mock.patch.object(rw.shutil, "which", return_value="x"):
+                self.assertEqual(rw.listen("a.mp3", given), ("es", "hola a todos"))
+            self.assertEqual(steps, expected)
+
+
 class PackageTest(unittest.TestCase):
     def test_every_script_is_installed(self):
         root = Path(install.__file__).parent

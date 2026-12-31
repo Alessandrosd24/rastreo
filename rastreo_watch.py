@@ -3,15 +3,20 @@
   rastreo_watch.py URL --listen --find "battery, noise"
   rastreo_watch.py URL --frames 6
 
-Captions are faster: try rastreo_read.py first. Needs yt-dlp, ffmpeg, and faster-whisper to listen. Everything runs on this computer. The first use of --listen downloads the speech model (about 150 MB).
+Captions are faster: try rastreo_read.py first. Needs yt-dlp and ffmpeg. To listen it also needs
+rastreo-listen (light) or faster-whisper. Everything runs on this computer. The first --listen in a language
+downloads its speech model (about 30 MB with rastreo-listen, 150 MB with faster-whisper).
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import gzip
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.request
 
 from rastreo_open import caption_lines
 from rastreo_read import select
@@ -24,15 +29,23 @@ FRAME_WORKERS = 3
 MAX_FRAMES = 20
 MODEL = "base"
 SAMPLE_RATE = 16000
+DETECT_BYTES = 60 * SAMPLE_RATE * 4
+# TinyASR models at a fixed version, so that they never change unnoticed. Each file name lists its languages.
+TINYASR = "c2e03f26442ab2e4b9e14c3919a85eede2f86d84"
+MODELS = (
+    "en-es-it-pt", "fr-de", "zh", "ja", "ko", "en-ru-uk", "en-km", "ar", "hi-mr-ur", "id-ms", "vi", "tr-az", "pl-cs-sk", "nl-sv-no-da-is-af", "fa", "he", "el",
+    "bg-sr-hr-bs-sl-mk", "ro-sq", "hu-fi-et", "lt-lv", "be", "bn", "ta-te-kn-ml", "gu-bn-pa-si-or-as", "th-lo", "my", "yue", "ka-hy", "kk-ky",
+    "uz", "tk", "tg", "tt-ba", "mn", "am", "ku",
+)
 YT_DLP = ("yt-dlp", "--ignore-config", "--no-update", "--no-warnings", "--no-playlist")
 
 
-def run(command, timeout):
+def run(command, timeout, given=None):
     """Run a program and return its output. Its last error line becomes the message when it fails."""
     program = shutil.which(command[0])
     if not program:
         raise ValueError(f"{command[0]} is not installed")
-    result = subprocess.run([program, *command[1:]], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
+    result = subprocess.run([program, *command[1:]], capture_output=True, timeout=timeout, **({"stdin": subprocess.DEVNULL} if given is None else {"input": given}))
     if result.returncode:
         errors = result.stderr.decode("utf-8", "replace").strip().splitlines()
         raise ValueError(plain(errors[-1])[:300] if errors else f"{command[0]} failed")
@@ -52,15 +65,42 @@ def download(url, formats, folder, max_minutes):
     return media
 
 
-def listen(media):
+def model_for(language):
+    code = language.lower().split("-")[0].split("_")[0]
+    return next((name for name in MODELS if code in name.split("-")), None)
+
+
+def model_file(name):
+    """Return the path of a TinyASR file, downloading it the first time."""
+    folder = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "rastreo" / f"tinyasr-{TINYASR[:8]}"
+    path = folder / name
+    if not path.exists():
+        folder.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(f"https://raw.githubusercontent.com/dkaraush/tinyasr/{TINYASR}/models/{name}.gz", timeout=60) as response:
+            content = gzip.decompress(response.read())
+        with tempfile.NamedTemporaryFile(dir=folder, delete=False) as partial:
+            partial.write(content)
+        os.replace(partial.name, path)
+    return str(path)
+
+
+def listen(media, language=""):
     """Transcribe the audio on this computer. Return (language, text)."""
+    sound = run(["ffmpeg", "-v", "error", "-i", str(media), "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "f32le", "-"], DOWNLOAD_TIMEOUT)
+    if shutil.which("rastreo-listen"):
+        vad = model_file("silero_vad.onnx")
+        if not language:
+            language = run(["rastreo-listen", "detect", model_file("tinylid.bin"), vad], DOWNLOAD_TIMEOUT, sound[:DETECT_BYTES]).decode("utf-8").strip()
+        model = model_for(language)
+        if model:
+            text = run(["rastreo-listen", "text", model_file(f"{model}.tzf"), vad, language.split("-")[0]], DOWNLOAD_TIMEOUT, sound)
+            return language, caption_lines(text.decode("utf-8", "replace").split())
     try:
         from faster_whisper import WhisperModel
         from numpy import float32, frombuffer
     except ImportError:
-        raise ValueError("listening needs faster-whisper: pip install faster-whisper") from None
-    sound = run(["ffmpeg", "-v", "error", "-i", str(media), "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "f32le", "-"], DOWNLOAD_TIMEOUT)
-    segments, info = WhisperModel(MODEL, device="cpu", compute_type="int8").transcribe(frombuffer(sound, float32), vad_filter=True)
+        raise ValueError("listening needs rastreo-listen, or faster-whisper for other languages (see install.py doctor)") from None
+    segments, info = WhisperModel(MODEL, device="cpu", compute_type="int8").transcribe(frombuffer(sound, float32), language=language.split("-")[0] or None, vad_filter=True)
     return info.language, caption_lines(" ".join(segment.text for segment in segments).split())
 
 
@@ -81,6 +121,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("url", metavar="URL")
     parser.add_argument("--listen", action="store_true", help="transcribe the audio")
+    parser.add_argument("--lang", default="", help="language spoken, for example es; detected if omitted")
     parser.add_argument("--find", default="", help="comma-separated words: print only the matching passages")
     parser.add_argument("--chars", type=int, default=1200, help="most transcript text to print (default 1200)")
     parser.add_argument("--max-minutes", type=int, default=30, help="refuse longer videos (default 30)")
@@ -98,7 +139,7 @@ def main(argv=None):
         require_public(url)
         if args.listen:
             with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-                language, text = listen(download(url, "wa/ba/w", folder, args.max_minutes))
+                language, text = listen(download(url, "wa/ba/w", folder, args.max_minutes), args.lang)
             transcript = saved / "transcript.txt"
             transcript.write_text(text, encoding="utf-8")
             print(f"Transcript in {language}, {len(text)} characters: {transcript}")
