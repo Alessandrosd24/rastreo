@@ -83,15 +83,16 @@ def select(text, terms, budget):
 
 def report(url, terms, budget, timeout, reader=open_page):
     status, detail, text, raw = reader(url, timeout)
+    hint = "\nIn medium or full, read it with: rastreo_social.py thread <url>" if re.match(r"https?://([\w-]+\.)?reddit\.com/r/\w+/comments/", url) else ""
     if status:
-        return f"## {url}\n{status}: {detail}"
+        return f"## {url}\n{status}: {detail}{hint}"
     found, total = select(text, terms, budget)
     head = f"## {url}\n{published(raw)} | {len(text)} characters | {len(found)} of {total} matching passages"
     if detail:
         head += f" | {detail}"
     if not found:
         start = plain(text)[:300]
-        return f"{head}\nNone of the terms appear. The page starts: {start or '(no text without JavaScript)'}"
+        return f"{head}\nNone of the terms appear. The page starts: {start or '(no text without JavaScript)'}{hint}"
     return "\n".join([head, *(f"- {passage}" for passage in found)])
 
 

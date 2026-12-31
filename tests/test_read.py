@@ -19,6 +19,13 @@ def reader(url, timeout):
 
 
 class ReadTest(unittest.TestCase):
+    def test_blocked_reddit_thread_names_the_tool_that_can_read_it(self):
+        def refused(url, timeout):
+            return "UNCHECKED", "HTTP 403", "", ""
+
+        self.assertIn("rastreo_social.py thread", rr.report("https://www.reddit.com/r/webdev/comments/abc/x", ["a"], 800, 5, refused))
+        self.assertNotIn("rastreo_social.py", rr.report("https://example.com/r/webdev/comments/abc", ["a"], 800, 5, refused))
+
     def test_table_cell_comes_with_its_row(self):
         text = "Language\nSpanish\n5.7%\n30 MB\nItalian\n9.1%"
         found = rr.select(text, ["Spanish"], 800)[0]

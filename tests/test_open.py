@@ -25,6 +25,11 @@ def opened(page, rendered=None, copy=None):
 
 
 class RouteTest(unittest.TestCase):
+    def test_human_check_page_is_not_content(self):
+        wall = (None, "", "Reddit - Prove your humanity. Complete the challenge below.", "")
+        with mock.patch.object(ro, "read_page", return_value=wall), mock.patch.object(ro, "other_route", return_value=None):
+            self.assertEqual(ro.open_page("https://www.reddit.com/r/a/comments/b/", 5)[0], "UNCHECKED")
+
     def test_good_page_uses_no_other_route(self):
         self.assertEqual(opened(GOOD), (GOOD, False, False))
 

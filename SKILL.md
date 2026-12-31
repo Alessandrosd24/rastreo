@@ -43,7 +43,7 @@ Your training has a cutoff and you may not notice what changed since.
 3. **Go deeper only if it matters:**
    - Video without captions: `python <dir>/rastreo_watch.py <url> --listen --find "words"`. What it shows: `--frames 6`, then open the images.
    - Replies to a post on X: `python <dir>/rastreo_social.py replies <url>`, no account needed.
-   - Recent Reddit opinions, medium and full only: `rastreo_social.py reddit "<words>"`, then `thread <url>`. It uses the account the user connected, so at most twice per research. If it is not connected, go on without it: only the user may run `connect`.
+   - Reddit opinions: in medium and full, whenever the question depends on what users think, run `rastreo_social.py reddit "<words>"`, then `thread <url>`. Never in low. It uses the account the user connected, so at most twice per research. If it is not connected, go on without it: only the user may run `connect`.
 4. **Close the gaps once.** List what the question asks and what is missing, and send the remaining searches and reads together. Add no more rounds unless a main claim is contradicted.
 5. **Save the evidence** as JSON lines, one per claim that carries the answer: 3-6 in low, up to 15 in medium, all in full.
    `{"claim": "...", "url": "...", "quote": "exact words from the page, in its language"}`

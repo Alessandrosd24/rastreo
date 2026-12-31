@@ -33,7 +33,7 @@ BROWSERS = threading.Semaphore(2)
 ARCHIVE = threading.Lock()
 READ_ERRORS = (OSError, ValueError, http.client.HTTPException, zlib.error)
 VIDEO = r"https?://(?:(?:www\.|m\.)?youtube\.com/(?:watch|shorts/|live/)|youtu\.be/|(?:www\.)?vimeo\.com/\d|(?:www\.)?dailymotion\.com/video/)"
-CHALLENGE = r"captcha|verify (?:that )?you are (?:a )?human|just a moment|unusual traffic|are you a robot|security check|access denied|enable javascript and cookies"
+CHALLENGE = r"captcha|prove your humanity|verify (?:that )?you are (?:a )?human|just a moment|unusual traffic|are you a robot|security check|access denied|enable javascript and cookies"
 LOCAL_HOSTS = ("localhost", "*.localhost", "*.local", "127.*", "10.*", "192.168.*", "169.254.*", "0.0.0.0", "[*]", *(f"172.{part}.*" for part in range(16, 32)))
 COMMANDS = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser", "chrome", "msedge")
 WINDOWS_PATHS = (r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe", r"BraveSoftware\Brave-Browser\Application\brave.exe")
@@ -193,5 +193,8 @@ def open_page(url, timeout, date=""):
             return watched
     page = read_page(url, timeout)
     if page[0] or is_thin(page) or is_challenge(page[2]):
-        return other_route(url, timeout, page) or page
+        other = other_route(url, timeout, page)
+        if not other and not page[0] and is_challenge(page[2]):
+            return "UNCHECKED", "the site asks for proof of being human", "", ""
+        return other or page
     return page
