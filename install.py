@@ -10,6 +10,7 @@ from rastreo_open import find_browser
 
 TOOLS = (
     ("OpenCLI", ("opencli",), (), "Runs read-only site adapters and browser reads through your logged-in browser.", "https://github.com/jackwener/OpenCLI#quick-start"),
+    ("rsrc", ("rsrc",), (), "Lets rastreo_social.py read replies on X without an account, and live Reddit with yours.", "https://github.com/SamuelZ12/research-sources"),
     ("Agent Reach", ("agent-reach",), (), "Adds read-only access to community and media sources.", "https://github.com/Panniantong/Agent-Reach/blob/main/docs/install.md"),
     ("yt-dlp", ("yt-dlp",), ("yt_dlp",), "Lets rastreo read video captions, and listen to or look at a video.", "https://github.com/yt-dlp/yt-dlp/wiki/Installation"),
     ("faster-whisper", (), ("faster_whisper",), "Lets rastreo_watch.py transcribe audio on this computer (also needs ffmpeg).", "https://github.com/SYSTRAN/faster-whisper"),
@@ -21,7 +22,7 @@ TOOLS = (
 )
 
 
-FILES = ("SKILL.md", "rastreo_clock.py", "rastreo_open.py", "rastreo_read.py", "rastreo_search.py", "rastreo_verify.py", "rastreo_watch.py", "references/hosts.md", "references/sources.md")
+FILES = ("SKILL.md", "rastreo_clock.py", "rastreo_open.py", "rastreo_read.py", "rastreo_search.py", "rastreo_social.py", "rastreo_verify.py", "rastreo_watch.py", "references/hosts.md", "references/sources.md")
 
 
 def installed(commands, modules):
@@ -44,6 +45,9 @@ def print_doctor(session_mcps=None):
             print("  Requires Node.js 20.18.1 or newer. Check with node --version.")
             print("  Install: npm install -g @jackwener/opencli")
             print("  For browser-backed reads, add the Browser Bridge extension from the guide.")
+        elif name == "rsrc":
+            print("  Install with uv: uv tool install research-sources")
+            print("  For Reddit, sign in once: python <skill-folder>/rastreo_social.py connect")
         elif name == "Agent Reach":
             if not shutil.which("uv"):
                 uv_recipe = "winget install --id=astral-sh.uv -e" if windows else (

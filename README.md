@@ -77,6 +77,7 @@ Only your client's native web search is required. Everything below is optional: 
 | Parallel Search / You.com MCP | A second independent search engine, so key claims are cross-checked |
 | Context7 MCP | Current library and API documentation |
 | [OpenCLI](https://github.com/jackwener/OpenCLI) | Read-only access to Reddit, X, Hacker News, Zhihu, Bilibili, V2EX and more through your browser |
+| [rsrc](https://github.com/SamuelZ12/research-sources) | Replies on X without an account, and live Reddit with an account you choose to connect. Automated use can get that account limited |
 | [Agent Reach (MIT)](https://github.com/Panniantong/Agent-Reach) | YouTube and Bilibili transcripts, RSS and community sources |
 | `gh` (GitHub CLI) | Issues, code and repository search |
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Video captions, and the audio and images of a video |
