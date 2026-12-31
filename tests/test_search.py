@@ -84,6 +84,34 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(rs.clean("<em>A</em>\x1b[31m  b"), "A [31m b")
         self.assertEqual(len(rs.clean("x" * 500)), rs.TITLE_CHARS)
 
+    def test_network_search_changes_engine_and_keeps_only_that_site(self):
+        asked = []
+
+        class DDGS:
+            def __init__(self, **_):
+                pass
+
+            def text(self, words, **options):
+                asked.append((words, options["backend"], options["timelimit"]))
+                if options["backend"] == "auto":
+                    raise RuntimeError("No results found.")
+                return [{"title": "copy", "href": "https://notreddit.com/a"}, {"title": "thread", "href": "https://www.reddit.com/r/a/comments/1"}]
+
+        with mock.patch.dict(sys.modules, {"ddgs": mock.Mock(DDGS=DDGS)}):
+            rows, note = rs.search("reddit", ("en", "US", "robot vacuum"), 30, 5, 1)
+        self.assertEqual([url for *_, url in rows], ["https://www.reddit.com/r/a/comments/1"])
+        self.assertEqual(asked, [("site:reddit.com robot vacuum", "auto", "y"), ("site:reddit.com robot vacuum", "brave", "y")])
+        self.assertIn("can be years old", note)
+
+    def test_post_dates_come_from_the_post_number(self):
+        self.assertEqual(rs.post_date("https://x.com/jack/status/1212092628029698048"), "2019-12-31")
+        self.assertEqual(rs.post_date("https://www.tiktok.com/@scout2015/video/6718335390845095173"), "2019-07-27")
+        self.assertEqual(rs.post_date("https://www.reddit.com/r/a/comments/1buf3ru/x/"), "undated")
+
+    def test_youtube_without_yt_dlp_is_explained(self):
+        with mock.patch.object(rs.shutil, "which", return_value=None):
+            self.assertIn("not installed", rs.search("youtube", ("en", "US", "x"), 30, 5, 1)[1])
+
     def test_every_topic_uses_known_sources(self):
         for names in rs.TOPICS.values():
             self.assertLessEqual(set(names), set(rs.SOURCES))

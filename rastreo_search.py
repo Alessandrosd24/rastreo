@@ -11,8 +11,10 @@ import html
 import http.client
 import json
 import re
+import shutil
+import subprocess
 import sys
-from threading import Lock
+from threading import Lock, Semaphore
 import time
 import urllib.error
 from urllib.parse import parse_qs, quote_plus, urlsplit
@@ -25,6 +27,17 @@ WORKERS = 12
 TITLE_CHARS = 140
 MAX_WAIT = 12
 FORUMS = Lock()  # Discourse forums answer 429 to parallel searches
+WEB = Semaphore(3)
+ENGINES = ("auto", "brave", "yahoo")  # each one fails now and then
+YEAR = 366
+X_EPOCH_MS = 1288834974657
+# Networks without an open search of their own: found through general web search.
+NETWORKS = {
+    "reddit": "reddit.com", "x": "x.com", "tiktok": "tiktok.com", "instagram": "instagram.com", "facebook": "facebook.com",
+    "linkedin": "linkedin.com", "telegram": "t.me", "threads": "threads.com", "pinterest": "pinterest.com", "quora": "quora.com",
+    "medium": "medium.com", "substack": "substack.com", "xiaohongshu": "xiaohongshu.com", "zhihu": "zhihu.com", "weibo": "weibo.com", "bilibili": "bilibili.com",
+}
+YOUTUBE_WINDOWS = ((1, "EgIIAg=="), (7, "EgIIAw=="), (31, "EgIIBA=="), (YEAR, "EgIIBQ=="))
 # Main news edition for each language; a region in the query (es-PE) replaces it.
 EDITIONS = {
     "ar": "EG", "bn": "BD", "cs": "CZ", "da": "DK", "de": "DE", "el": "GR", "en": "US", "es": "MX", "fa": "IR", "fr": "FR",
@@ -120,19 +133,62 @@ def web_region(language, region):
     return special.get(language, f"{region.lower()}-{language}")
 
 
-def web_search(query, days, limit, timeout):
-    """General web search through the optional ddgs package."""
+def web_search(query, days, limit, timeout, site=""):
+    """General web search through the optional ddgs package. Tries another engine when one gives nothing."""
     language, region, words = query
     try:
         from ddgs import DDGS
     except ImportError:
         return [], "not installed (optional: pip install ddgs)"
-    window = next((code for most, code in ((1, "d"), (7, "w"), (31, "m"), (366, "y")) if 0 < days <= most), None)
+    oldest = f"{datetime.now(timezone.utc) - timedelta(days=days):%Y-%m-%d}" if site and days else ""
+    if site:
+        words, days = f"site:{site} {words}", days and max(days, YEAR)  # engines date these sites badly
+    window = next((code for most, code in ((1, "d"), (7, "w"), (31, "m"), (YEAR, "y")) if 0 < days <= most), None)
+    problem = "no results"
+    for engine in ENGINES:
+        try:
+            with WEB:
+                found = DDGS(timeout=timeout).text(words, region=web_region(language, region), timelimit=window, max_results=limit * 2, backend=engine)
+        except Exception as error:  # the package raises its own types for blocks, timeouts and empty answers
+            problem = clean(str(error))[:80]
+            continue
+        rows = [(post_date(x["href"]), clean(x["title"]), x["href"]) for x in found if not site or on_site(x["href"], site)]
+        rows = [row for row in rows if row[0] >= oldest][:limit]  # "undated" sorts after any date
+        if rows:
+            return rows, f"{len(rows)} shown" + (", undated ones can be years old" if site and rows[-1][0] == "undated" else "")
+    return [], f"unavailable ({problem})"
+
+
+def post_date(url):
+    """X and TikTok write the moment of publication inside the post's number."""
+    match = re.match(r"https://(?:www\.)?(?:(x|twitter)\.com/\w+/status|tiktok\.com/@[\w.-]+/video)/(\d{15,20})\b", url)
+    if not match:
+        return "undated"
+    number = int(match.group(2))
+    seconds = ((number >> 22) + X_EPOCH_MS) / 1000 if match.group(1) else number >> 32
+    return f"{datetime.fromtimestamp(seconds, timezone.utc):%Y-%m-%d}"
+
+
+def on_site(url, site):
+    host = urlsplit(url).hostname or ""
+    return host == site or host.endswith("." + site)
+
+
+def youtube_search(query, days, limit, timeout):
+    """Search YouTube with the optional yt-dlp program."""
+    program = shutil.which("yt-dlp")
+    if not program:
+        return [], "not installed (optional: pip install yt-dlp)"
+    window = next((code for most, code in YOUTUBE_WINDOWS if 0 < days <= most), "")
+    url = f"https://www.youtube.com/results?search_query={quote_plus(query[2])}&sp={quote_plus(window)}"
+    command = [program, "--ignore-config", "--no-update", "--no-warnings", "--flat-playlist", "--playlist-items", f"1:{limit}", "--dump-json", "--", url]
     try:
-        found = DDGS(timeout=timeout).text(words, region=web_region(language, region), timelimit=window, max_results=limit)
-    except Exception as error:  # the package raises its own types for blocks, timeouts and empty answers
-        return [], f"unavailable ({clean(str(error))[:80]})"
-    return [("undated", clean(x["title"]), x["href"]) for x in found[:limit]], f"{min(len(found), limit)} shown"
+        lines = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout * 2).stdout.splitlines()
+        videos = [json.loads(line) for line in lines]
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        return [], f"unavailable ({type(error).__name__})"
+    rows = [("undated", clean(f"{x.get('title')} ({x.get('channel')}, {x.get('view_count') or 0} views)"), x["url"]) for x in videos if "/watch" in x.get("url", "") or "/shorts/" in x.get("url", "")]
+    return rows, f"{len(rows)} shown" if rows else "no results"
 
 
 def crossref_date(item):
@@ -142,7 +198,7 @@ def crossref_date(item):
 
 # name: (languages it serves or None for all, URL builder, result reader)
 SOURCES = {
-    "web": (None, None, None),
+    **dict.fromkeys(("web", "youtube", *NETWORKS), (None, None, None)),
     "bingnews": (None, lambda q, l, r, d: bing_url(q, l, r), bing_items),
     "news": (None, news_url, news_items),
     "wikipedia": (None, lambda q, l, r, d: f"https://{l}.wikipedia.org/w/api.php?action=query&list=search&srsearch={quote_plus(q)}&srlimit=10&format=json",
@@ -197,21 +253,23 @@ SOURCES = {
 }
 TOPICS = {
     "general": ("web", "bingnews", "news", "wikipedia"),
-    "tech": ("web", "bingnews", "news", "github", "githubissues", "hackernews", "stackoverflow", "lemmy", "bluesky", "v2ex", "csdn", "juejin", "habr", "qiita", "zenn"),
-    "ai": ("web", "bingnews", "github", "models", "arxiv", "hackernews"),
+    "tech": ("web", "bingnews", "news", "github", "githubissues", "hackernews", "stackoverflow", "lemmy", "bluesky", "v2ex", "csdn", "juejin", "habr", "qiita", "zenn", "reddit"),
+    "social": ("reddit", "x", "youtube", "tiktok", "bluesky", "lemmy", "hackernews"),
+    "ai": ("web", "bingnews", "github", "models", "arxiv", "hackernews", "reddit"),
     "security": ("web", "bingnews", "cve", "githubissues", "hackernews"),
     "science": ("web", "europepmc", "arxiv", "crossref", "wikipedia"),
     "health": ("web", "europepmc", "trials", "bingnews"),
     "law": ("web", "bingnews", "news", "usrules"),
-    "games": ("web", "bingnews", "news", "steam"),
+    "games": ("web", "bingnews", "news", "steam", "reddit", "youtube"),
     "culture": ("web", "books", "archive", "podcasts", "wikipedia"),
-    "travel": ("web", "bingnews", "travel", "wikipedia"),
-    "apps": ("web", "apps", "bingnews", "hackernews"),
-    "shopping": ("web", "bingnews", "news"),
+    "travel": ("web", "bingnews", "travel", "wikipedia", "reddit"),
+    "apps": ("web", "apps", "bingnews", "hackernews", "reddit"),
+    "shopping": ("web", "bingnews", "reddit", "youtube"),
     "finance": ("web", "bingnews", "news"),
 }
 # Printed after the results, because agents rarely open a separate guide.
 HINTS = {
+    "social": "whole threads and replies, not only the first post; confirm facts from a network in an official source",
     "general": "the official site, a local outlet and a community in the language of the place involved",
     "tech": "official docs and release notes, the project's issues and changelog, --forum <its Discourse forum>",
     "ai": "the provider's docs, model card and changelog; independent benchmarks",
@@ -285,6 +343,10 @@ def search(name, query, days, limit, timeout, fetcher=fetch):
     """Return (results, note). A failing source never stops the others."""
     if name == "web":
         return web_search(query, days, limit, timeout)
+    if name == "youtube":
+        return youtube_search(query, days, limit, timeout)
+    if name in NETWORKS or name.startswith("site "):
+        return web_search(query, days, limit, timeout, NETWORKS.get(name) or name[5:])
     language, region, words = query
     _, build, read = SOURCES[name]
     try:
@@ -312,6 +374,7 @@ def main(argv=None):
     parser.add_argument("--topic", default="general", help="one or more groups of sources, comma-separated: " + ", ".join(TOPICS))
     parser.add_argument("--forum", action="append", default=[], type=site_name, metavar="HOST", help="also search a Discourse forum, for example discuss.python.org; repeatable")
     parser.add_argument("--stack", action="append", default=[], type=site_name, metavar="SITE", help="also search a Stack Exchange site, for example cooking or law; repeatable")
+    parser.add_argument("--site", action="append", default=[], type=site_name, metavar="HOST", help="also search one site through general web search; repeatable")
     parser.add_argument("--sources", help="comma-separated names instead of a topic: " + ", ".join(SOURCES))
     parser.add_argument("--days", type=int, default=30, help="how far back to look; 0 means any date (default 30)")
     parser.add_argument("--limit", type=int, default=5, help="results per source and language (default 5)")
@@ -329,7 +392,8 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     SOURCES.update({f"forum {host}": forum_source(host) for host in args.forum})
     SOURCES.update({f"stack {site}": stack_source(site) for site in args.stack})
-    names = [*names, *(f"forum {host}" for host in args.forum), *(f"stack {site}" for site in args.stack)]
+    SOURCES.update({f"site {host}": (None, None, None) for host in args.site})
+    names = [*names, *(f"site {host}" for host in args.site), *(f"forum {host}" for host in args.forum), *(f"stack {site}" for site in args.stack)]
     jobs = [(name, query) for query in args.queries for name in names if SOURCES[name][0] is None or query[0] in SOURCES[name][0]]
     if not jobs:
         parser.error("none of those sources serves the languages requested")
