@@ -31,7 +31,7 @@ Your training ends at a cutoff date, and you may not notice what changed since. 
 
 ## Fast path
 
-Use this for FAST, and as the first pass of MEDIUM and FULL. A few commands do most of the work, so aim for about 10 tool calls in FAST. `<dir>` is this skill's folder.
+Use this for FAST, and as the first pass of MEDIUM and FULL. A few commands do most of the work, so aim for about 10 tool calls in FAST. `<dir>` is this skill's folder. Call the scripts by path and never `cd` into it: the ledger and report belong in the user's working directory.
 
 1. **Search** every language in one call: `python <dir>/rastreo_search.py "en:<query>" "zh:<query in Chinese>" "ru:<query in Russian>" --topic <topics> --days 30 --limit 4`. Topics, combined with commas: general, tech, ai, security, science, health, law, finance, shopping, travel, culture, games, apps. Add `--forum <host>` for any Discourse forum and `--stack <site>` for any Stack Exchange site. Set `--days` to the period the question asks about, not always 30. Use 2-4 plain keywords per query, and add a second query with other words for the same language instead of one long phrase. It also prints the local time and the window, so FAST does not need the clock unless the answer depends on a local market. It ends with "Still to check" lines: cover those with native search, mainly official pages.
 2. **Read** the best 4-6 pages in one call: `python <dir>/rastreo_read.py <url> <url> ... --find "word, word, number"`. It prints only the matching passages, as exact text. Repeat it with other words before fetching a whole page.

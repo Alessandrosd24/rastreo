@@ -151,3 +151,19 @@ Same questions, one run each. "Fast path" is the version with `rastreo_read.py`;
 | Sonnet 5.6 | Fast path | 16 of 16 | 279 s | 1.66 M | $1.14 |
 
 The fast path clearly helps Haiku. For Sonnet it does not beat the version before it: fewer steps, but more time in these two runs.
+
+### Held-out questions, blind judge
+
+Six new questions, never used for tuning, run once per model with the old skill (`4e3ebb7`) and commit `3372fdf`. Sonnet 5.6, with web search, compared the two reports without knowing which was which. Prefer these results to the tables above, whose questions guided the changes. Haiku question 6 was judged twice and averaged.
+
+| | Haiku old | Haiku new | Sonnet old | Sonnet new |
+|---|---|---|---|---|
+| Quotes confirmed | 44 of 48 | 48 of 48 | 46 of 48 | 48 of 48 |
+| Mean score, 0-10 | 6.0 | 7.75 | 8.5 | 8.3 |
+| Correct facts | 57.5 | 64 | 86 | 82 |
+| Wrong statements | 13 | 6 | 1 | 2 |
+| Missed facts | 23.5 | 18 | 17 | 19 |
+| Time | 433 s | 656 s | 638 s | 604 s |
+| Input tokens | 4.28 M | 5.34 M | 4.42 M | 4.70 M |
+
+The new skill helps Haiku: it won five questions and tied one, at the price of about 50% more time. With Sonnet the answers are equal within the noise. One Haiku run saved its files in the skill folder; they were moved before scoring, and the skill now says where to write. Topic sources, stricter quote checks and task recipes came later and are not measured here.
