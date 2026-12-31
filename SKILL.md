@@ -15,6 +15,8 @@ description: Use before any web search when the user asks to research, investiga
 | **medium** | A comparison or decision | English and the 3-5 where the topic's makers, experts or users publish | 10-15, several kinds | about 25 |
 | **full** | Everything available | Every language with plausible independent evidence | Every relevant family in `references/sources.md` | Show a plan first, with languages, sources, time and cost |
 
+**In full, write the plan to the user before the first search:** languages, source families, estimated time and cost. Then stop and wait for a yes. Naming the mode is not a yes; only words that approve the plan in advance are, and even then show it first.
+
 Recommend a mode, but do not pick it. Only when nobody can answer, as in a scheduled run or a subagent, use **low**, never a larger one, and say so. Finish earlier when new sources stop adding facts. If one or two searches settle the question, answer and stop.
 
 ## Your memory is not a source
