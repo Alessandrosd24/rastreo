@@ -166,7 +166,10 @@ def parse_date(value):
     if not value:
         return None
     if isinstance(value, (int, float)):
-        return datetime.fromtimestamp(value, timezone.utc)
+        try:
+            return datetime.fromtimestamp(value, timezone.utc)
+        except (OSError, OverflowError, ValueError):
+            return None
     try:
         found = datetime.fromisoformat(re.sub(r"\.\d+", "", value).replace("Z", "+00:00"))
     except ValueError:

@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import socket
 import sys
+import time
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -25,6 +26,9 @@ MAX_BYTES = 5_000_000
 MAX_PDF_BYTES = 25_000_000
 MIN_QUOTE_CHARS = 12
 MIN_PAGE_CHARS = 200
+MIN_PIECE_CHARS = 8
+MAX_GAP = 1000
+NAT64 = ipaddress.ip_network("64:ff9b::/96")
 WORKERS = 8
 NUMBER = r"\d+(?:[.,]\d+)*"
 GONE = {404, 410}
@@ -47,15 +51,23 @@ NEXT_STEP = {
 class TextExtractor(HTMLParser):
     SKIPPED = {"script", "style", "noscript", "template"}
     INLINE = {"a", "abbr", "b", "bdi", "cite", "code", "em", "font", "i", "mark", "q", "s", "small", "span", "strong", "sub", "sup", "u", "wbr"}
+    NEVER_HIDDEN = {"html", "body", "br", "hr", "img", "input", "link", "meta", "source", "wbr", "area", "base", "col", "embed", "track"}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.parts = []
         self.skipping = None
+        self.depth = 0
+
+    def hidden(self, tag, attrs):
+        style = re.sub(r"\s", "", dict(attrs).get("style") or "").lower()
+        return tag not in self.NEVER_HIDDEN and "display:none" in style
 
     def handle_starttag(self, tag, attrs):
-        if self.skipping is None and tag in self.SKIPPED:
-            self.skipping = tag
+        if tag == self.skipping:
+            self.depth += 1
+        elif self.skipping is None and (tag in self.SKIPPED or self.hidden(tag, attrs)):
+            self.skipping, self.depth = tag, 1
         if tag not in self.INLINE:
             self.parts.append("\n")
         if tag == "meta":
@@ -67,7 +79,9 @@ class TextExtractor(HTMLParser):
         if tag not in self.INLINE:
             self.parts.append("\n")
         if tag == self.skipping:
-            self.skipping = None
+            self.depth -= 1
+            if not self.depth:
+                self.skipping = None
 
     def handle_data(self, data):
         if self.skipping is None:
@@ -76,11 +90,13 @@ class TextExtractor(HTMLParser):
 
 @lru_cache(maxsize=64)
 def normalize(text):
-    """Drop spacing, punctuation and footnote marks, but keep numbers whole so 5 never matches inside 15."""
+    """Drop spacing, punctuation and footnote marks. Keep currency, percent and minus signs, and keep
+    numbers whole so 5 never matches inside 15."""
     folded = re.sub(r"\[\d+\]", "", unicodedata.normalize("NFKC", text).casefold())
+    folded = re.sub(r"(?<!\w)[-\u2212](?=[^\w\s]?\d)", "\0", folded)
     pieces = re.split(rf"({NUMBER})", folded)
     return "".join(
-        f"<{piece}>" if index % 2 else "".join(char for char in piece if unicodedata.category(char)[0] in "LMN")
+        f"<{piece}>" if index % 2 else "".join(char for char in piece if unicodedata.category(char)[0] in "LMN" or char in "%\0" or unicodedata.category(char) == "Sc")
         for index, piece in enumerate(pieces)
     )
 
@@ -91,22 +107,39 @@ def strength(quote):
 
 
 def quote_in_page(quote, page):
+    """Exact words, or the parts around an ellipsis if each is long enough and they sit close together."""
     haystack = normalize(page)
-    position = 0
-    for piece in re.split(r"\[?(?:\.\.\.|\u2026)\]?", quote):
-        needle = normalize(piece)
-        if needle:
-            position = haystack.find(needle, position)
-            if position < 0:
-                return False
-            position += len(needle)
-    return True
+    if normalize(quote) in haystack:
+        return True
+    pieces = [piece for piece in re.split(r"\[?(?:\.\.\.|\u2026)\]?", quote) if normalize(piece)]
+    if len(pieces) < 2 or any(strength(piece) < MIN_PIECE_CHARS for piece in pieces):
+        return False
+    first, *rest = map(normalize, pieces)
+    start = haystack.find(first)
+    while start >= 0:
+        end = start + len(first)
+        for needle in rest:
+            found = haystack.find(needle, end, end + MAX_GAP + len(needle))
+            if found < 0:
+                break
+            end = found + len(needle)
+        else:
+            return True
+        start = haystack.find(first, start + 1)
+    return False
+
+
+def same_number(text):
+    """Write 1,000 and 1.000 as 1000, and 1,5 as 1.5, so that only equal numbers compare equal."""
+    if re.fullmatch(r"[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3})*", text):
+        return re.sub(r"[.,]", "", text)
+    return text.replace(",", ".") if len(re.findall(r"[.,]", text)) == 1 else text
 
 
 def missing_numbers(claim, quote):
     """Numbers stated in the claim that its own quote does not contain."""
     claimed, quoted = (
-        {re.sub(r"[.,]", "", number): number for number in re.findall(NUMBER, unicodedata.normalize("NFKC", text))}
+        {same_number(number): number for number in re.findall(NUMBER, unicodedata.normalize("NFKC", text))}
         for text in (claim, quote)
     )
     return [number for digits, number in claimed.items() if digits not in quoted]
@@ -118,7 +151,10 @@ def require_public(url):
         raise ValueError("only http and https URLs are allowed")
     port = parts.port or (443 if parts.scheme == "https" else 80)
     for info in socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM):
-        if not ipaddress.ip_address(info[4][0].split("%")[0]).is_global:
+        address = ipaddress.ip_address(info[4][0].split("%")[0])
+        if address.version == 6 and address in NAT64:
+            address = ipaddress.ip_address(int(address) & 0xFFFFFFFF)
+        if not (getattr(address, "ipv4_mapped", None) or address).is_global:
             raise ValueError("private or local address refused")
 
 
@@ -147,6 +183,21 @@ def pdf_text(body):
         raise ValueError(f"PDF could not be read ({type(error).__name__})") from error
 
 
+def read_body(response, limit, timeout):
+    """Read up to the limit, and give up when a page keeps dripping data past the time allowed."""
+    deadline = time.monotonic() + timeout
+    chunks, size = [], 0
+    while size < limit:
+        chunk = response.read1(min(65536, limit - size))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        size += len(chunk)
+        if time.monotonic() > deadline:
+            raise TimeoutError("page took too long")
+    return b"".join(chunks)
+
+
 def fetch(url, timeout):
     """Return (content type, page text, truncated). Anything that is not text raises ValueError."""
     require_public(url)
@@ -159,13 +210,13 @@ def fetch(url, timeout):
     with opener.open(request, timeout=timeout) as response:
         kind = response.headers.get_content_type()
         if kind == "application/pdf":
-            body = response.read(MAX_PDF_BYTES + 1)
+            body = read_body(response, MAX_PDF_BYTES + 1, timeout * 2)
             if len(body) > MAX_PDF_BYTES:
                 raise ValueError("PDF is too large")
             return "text/plain", pdf_text(body), False
         if not (kind.startswith("text/") or kind.endswith(("json", "xml"))):
             raise ValueError(f"{kind} is not a text page")
-        body = response.read(MAX_BYTES + 1)
+        body = read_body(response, MAX_BYTES + 1, timeout)
         truncated = len(body) > MAX_BYTES
         if response.headers.get("Content-Encoding") == "gzip":
             unzip = zlib.decompressobj(16 + zlib.MAX_WBITS)
@@ -182,11 +233,20 @@ def fetch(url, timeout):
     return kind, text, truncated
 
 
+def json_lines(value, key=""):
+    """One readable "key: value" line per value."""
+    if isinstance(value, (dict, list)):
+        for name, item in value.items() if isinstance(value, dict) else ((key, item) for item in value):
+            yield from json_lines(item, name)
+    else:
+        yield f"{key}: {value}" if key else str(value)
+
+
 def page_text(kind, raw):
     if kind.endswith("json"):
         try:
-            return raw + json.dumps(json.loads(raw), ensure_ascii=False)
-        except ValueError:
+            return "\n".join(json_lines(json.loads(raw)))
+        except (ValueError, RecursionError):
             return raw
     if "html" not in kind:
         return raw
@@ -222,7 +282,12 @@ def judge(entry, page):
         return "VERIFIED", ""
     if detail:
         return "UNCHECKED", detail
-    if normalize(entry["quote"]) in normalize(raw):
+    in_source = normalize(entry["quote"]) in normalize(raw)
+    if in_source and raw.lstrip()[:1] in ("{", "["):
+        return "VERIFIED", ""
+    if public_api(entry["url"]) != entry["url"]:
+        return "UNCHECKED", "not in the site's public API; the page itself blocks readers"
+    if in_source:
         return "UNCHECKED", "quote is only in the page source, not in its visible text"
     if len(normalize(text)) < MIN_PAGE_CHARS:
         return "UNCHECKED", "almost no text without JavaScript"
@@ -276,13 +341,18 @@ def dominant_site(results):
     return (top, hosts.count(top), len(hosts)) if len(hosts) >= 3 and hosts.count(top) * 2 > len(hosts) else None
 
 
+def plain(text):
+    """One line without control characters, so that page or ledger text cannot imitate this tool's output."""
+    return " ".join("".join(char if char.isprintable() else " " for char in text).split())
+
+
 def print_report(results):
     counts = {}
     for item in results:
         counts[item["status"]] = counts.get(item["status"], 0) + 1
-        print(f"{item['status']}: line {item['line']} {item['url']}" + (f" ({item['detail']})" if item["detail"] else ""))
+        print(f"{item['status']}: line {item['line']} {plain(item['url'])}" + (f" ({plain(item['detail'])})" if item["detail"] else ""))
         if item["status"] != "VERIFIED":
-            print(f"  claim: {item['claim'][:160]}")
+            print(f"  claim: {plain(item['claim'])[:160]}")
             print(f"  next: {NEXT_STEP[item['status']]}")
         if item["missing_numbers"] and item["status"] != "INVALID":
             print(f"  check: the claim says {', '.join(item['missing_numbers'])}, the quote does not")
@@ -316,7 +386,8 @@ def main(argv=None):
         print(json.dumps(results, ensure_ascii=False, indent=2))
     else:
         print_report(results)
-    return 1 if any(item["status"] in FAILURES for item in results) else 0
+    statuses = {item["status"] for item in results}
+    return 1 if statuses & FAILURES or "VERIFIED" not in statuses else 0
 
 
 if __name__ == "__main__":

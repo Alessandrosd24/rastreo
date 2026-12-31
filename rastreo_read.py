@@ -6,8 +6,9 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import re
 import sys
+import unicodedata
 
-from rastreo_verify import normalize, page_text, read_page
+from rastreo_verify import normalize, plain, read_page
 
 
 WORKERS = 8
@@ -29,7 +30,7 @@ def published(raw):
 def passages(text):
     """Split a page into lines, and long lines into groups of sentences."""
     for line in text.splitlines():
-        line = " ".join(line.split())
+        line = plain(line)
         chunk = ""
         for sentence in re.split(r"(?<=[.!?])\s+|(?<=[。！？])", line):
             if chunk and len(chunk) + len(sentence) > MAX_PASSAGE:
@@ -40,15 +41,29 @@ def passages(text):
             yield chunk
 
 
+def matcher(term):
+    """Match from the start of a word: "rate" finds "rates", not "corporate". Scripts without spaces match anywhere."""
+    words = unicodedata.normalize("NFKC", term).casefold().split()
+    if any(ord(char) >= 0x590 for char in term):
+        needle = normalize(term)
+        return lambda passage: needle in normalize(passage)
+    pattern = r"\W+".join(map(re.escape, words))
+    if words[0][0].isalnum():
+        pattern = r"(?<!\w)(?<!\d[.,])" + pattern if words[0][0].isdigit() else r"(?<!\w)" + pattern
+    if words[-1][-1].isdigit():
+        pattern += r"(?!\d)"
+    find = re.compile(pattern).search
+    return lambda passage: find(unicodedata.normalize("NFKC", passage).casefold()) is not None
+
+
 def select(text, terms, budget):
     """Best passages first by number of different terms, printed in page order within the budget."""
-    needles = [needle for needle in map(normalize, terms) if needle]
+    matchers = [matcher(term) for term in terms if normalize(term)]
     scored, seen = [], set()
     for position, passage in enumerate(passages(text)):
-        flat = normalize(passage)
-        score = sum(needle in flat for needle in needles)
-        if score and flat not in seen:
-            seen.add(flat)
+        score = sum(matches(passage) for matches in matchers)
+        if score and passage not in seen:
+            seen.add(passage)
             scored.append((-score, position, passage[:MAX_PASSAGE * 2]))
     chosen, used = [], 0
     for _, position, passage in sorted(scored):
@@ -68,7 +83,7 @@ def report(url, terms, budget, timeout, reader=read_page):
     if detail:
         head += f" | {detail}"
     if not found:
-        start = " ".join(text.split())[:300]
+        start = plain(text)[:300]
         return f"{head}\nNone of the terms appear. The page starts: {start or '(no text without JavaScript)'}"
     return "\n".join([head, *(f"- {passage}" for passage in found)])
 
