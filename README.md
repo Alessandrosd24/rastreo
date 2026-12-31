@@ -28,7 +28,7 @@ The client paths follow their current skill documentation: [Claude Code](https:/
 
 ## Use
 
-Ask the agent for `rastreo fast`, `rastreo medium`, or `rastreo full` followed by a topic. The skill checks the local date/time and defaults to a rolling 30-day window. To change that window or use historical sources, run `python <skill-folder>/rastreo_clock.py --days N` or `--unlimited`; from this checkout, use `python install.py clock --days N` or `python install.py clock --unlimited`.
+Ask the agent for `rastreo low`, `rastreo medium`, or `rastreo full` followed by a topic. If you do not name a mode, it asks you which one you want. The skill checks the local date/time and defaults to a rolling 30-day window. To change that window or use historical sources, run `python <skill-folder>/rastreo_clock.py --days N` or `--unlimited`; from this checkout, use `python install.py clock --days N` or `python install.py clock --unlimited`.
 
 The clock may read `~/.rastreo.json` for `country` and `language`; otherwise it uses local OS, locale, and timezone signals. It does not need network access. Search itself requires web search in the active client. Optional integrations and tools are listed by `python install.py doctor`; none are required.
 
@@ -79,7 +79,9 @@ Only your client's native web search is required. Everything below is optional: 
 | [OpenCLI](https://github.com/jackwener/OpenCLI) | Read-only access to Reddit, X, Hacker News, Zhihu, Bilibili, V2EX and more through your browser |
 | [Agent Reach (MIT)](https://github.com/Panniantong/Agent-Reach) | YouTube and Bilibili transcripts, RSS and community sources |
 | `gh` (GitHub CLI) | Issues, code and repository search |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Video metadata and subtitles |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Video captions, and the audio and images of a video |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and ffmpeg | Listening to videos and podcasts without captions, on your computer |
+| Chrome, Edge, Chromium or Brave | Pages that need JavaScript, opened in an empty temporary profile |
 | [ddgs](https://github.com/deedy5/ddgs) | General web search inside `rastreo_search.py`, in many regions, with no API key |
 | [MarkItDown](https://github.com/microsoft/markitdown) | Quotes checked inside PDFs |
 | [Docling](https://github.com/docling-project/docling) | Scans and documents with complex tables |

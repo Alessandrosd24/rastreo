@@ -39,6 +39,8 @@ PUBLIC_APIS = (
     (r"https://www\.npmjs\.com/package/((?:@[\w.-]+/)?[\w.-]+)/?$", r"https://registry.npmjs.org/\1/latest"),
     (r"https://pubmed\.ncbi\.nlm\.nih\.gov/(\d+)/?$", r"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=\1&rettype=abstract&retmode=text"),
     (r"https://bsky\.app/profile/([\w.:-]+)/post/(\w+)/?$", r"https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri=at://\1/app.bsky.feed.post/\2"),
+    (r"https://(?:www\.)?(?:x|twitter)\.com/(\w+)/status/(\d+)/?$", r"https://publish.twitter.com/oembed?url=https://twitter.com/\1/status/\2"),
+    (r"https://www\.tiktok\.com/(@[\w.-]+)/video/(\d+)/?$", r"https://www.tiktok.com/oembed?url=https://www.tiktok.com/\1/video/\2"),
 )
 NEXT_STEP = {
     "NOT_FOUND": "the page opened but does not contain the quote: reread it, then fix the quote or drop the claim",
@@ -239,7 +241,8 @@ def json_lines(value, key=""):
         for name, item in value.items() if isinstance(value, dict) else ((key, item) for item in value):
             yield from json_lines(item, name)
     else:
-        yield f"{key}: {value}" if key else str(value)
+        shown = page_text("text/html", value) if key == "html" and isinstance(value, str) else value
+        yield f"{key}: {shown}" if key else str(shown)
 
 
 def page_text(kind, raw):
@@ -314,6 +317,19 @@ def load_ledger(lines):
     return entries
 
 
+def second_look(results, route):
+    """Try another public route for quotes the normal request did not confirm. It can only confirm a quote."""
+    pending = list(dict.fromkeys(item["url"] for item in results if item["status"] in ("NOT_FOUND", "UNCHECKED")))
+    with ThreadPoolExecutor(WORKERS) as pool:
+        pages = dict(zip(pending, pool.map(route, pending)))
+    return [
+        {**item, "status": "VERIFIED", "detail": pages[item["url"]][1]}
+        if pages.get(item["url"]) and item["status"] != "INVALID" and quote_in_page(item["quote"], pages[item["url"]][2])
+        else item
+        for item in results
+    ]
+
+
 def verify(entries, timeout=12, fetcher=fetch):
     urls = list(dict.fromkeys(entry["url"] for entry in entries if "problem" not in entry))
     with ThreadPoolExecutor(WORKERS) as pool:
@@ -381,7 +397,9 @@ def main(argv=None):
     entries = load_ledger(text.splitlines())
     if not entries:
         parser.error("the ledger is empty")
-    results = verify(entries, args.timeout)
+    from rastreo_open import confirm_route  # imported here because rastreo_open builds on this module
+
+    results = second_look(verify(entries, args.timeout), lambda url: confirm_route(url, args.timeout))
     if args.json:
         print(json.dumps(results, ensure_ascii=False, indent=2))
     else:

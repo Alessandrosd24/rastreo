@@ -5,11 +5,14 @@ from pathlib import Path
 import shutil
 import sys
 
+from rastreo_open import find_browser
+
 
 TOOLS = (
     ("OpenCLI", ("opencli",), (), "Runs read-only site adapters and browser reads through your logged-in browser.", "https://github.com/jackwener/OpenCLI#quick-start"),
     ("Agent Reach", ("agent-reach",), (), "Adds read-only access to community and media sources.", "https://github.com/Panniantong/Agent-Reach/blob/main/docs/install.md"),
-    ("yt-dlp", ("yt-dlp",), ("yt_dlp",), "Reads video metadata and subtitles from supported sites.", "https://github.com/yt-dlp/yt-dlp/wiki/Installation"),
+    ("yt-dlp", ("yt-dlp",), ("yt_dlp",), "Lets rastreo read video captions, and listen to or look at a video.", "https://github.com/yt-dlp/yt-dlp/wiki/Installation"),
+    ("faster-whisper", (), ("faster_whisper",), "Lets rastreo_watch.py transcribe audio on this computer (also needs ffmpeg).", "https://github.com/SYSTRAN/faster-whisper"),
     ("Crawl4AI", ("crwl", "crawl4ai", "crawl4ai-doctor"), ("crawl4ai",), "Renders JavaScript pages and extracts Markdown.", "https://docs.crawl4ai.com/core/installation/"),
     ("ddgs", ("ddgs",), ("ddgs",), "Adds general web search, with no API key, to rastreo_search.py.", "https://github.com/deedy5/ddgs"),
     ("MarkItDown", ("markitdown",), ("markitdown",), "Lets rastreo_verify.py check quotes inside PDFs; also converts office files.", "https://github.com/microsoft/markitdown"),
@@ -18,7 +21,7 @@ TOOLS = (
 )
 
 
-FILES = ("SKILL.md", "rastreo_clock.py", "rastreo_read.py", "rastreo_search.py", "rastreo_verify.py", "references/hosts.md", "references/sources.md")
+FILES = ("SKILL.md", "rastreo_clock.py", "rastreo_open.py", "rastreo_read.py", "rastreo_search.py", "rastreo_verify.py", "rastreo_watch.py", "references/hosts.md", "references/sources.md")
 
 
 def installed(commands, modules):
@@ -33,6 +36,8 @@ def print_doctor(session_mcps=None):
     python = "py -3 -m pip" if windows else "python3 -m pip"
     print("Rastreo doctor (display only; no installs or config reads).")
     print("Native search in your AI client is enough for every mode.")
+    browser = find_browser()
+    print(f"\n{'Available' if browser else 'Missing'}: Chrome, Edge, Chromium or Brave - Lets rastreo_read.py read pages that need JavaScript.")
     for name, commands, modules, benefit, docs in TOOLS:
         print(f"\n{'Available' if installed(commands, modules) else 'Missing'}: {name} - {benefit}")
         if name == "OpenCLI":
@@ -52,6 +57,9 @@ def print_doctor(session_mcps=None):
             print("  Set up the skill and default channels: agent-reach setup")
         elif name == "yt-dlp":
             print(f'  Install: {python} install -U "yt-dlp[default]"')
+        elif name == "faster-whisper":
+            print(f"  Install: {python} install -U faster-whisper")
+            print("  ffmpeg: https://ffmpeg.org/download.html")
         elif name == "Crawl4AI":
             print(f"  Install: {python} install -U crawl4ai")
             print("  Set up browser dependencies: crawl4ai-setup")

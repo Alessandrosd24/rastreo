@@ -54,7 +54,9 @@ def news_items(text):
 
 
 def bing_url(query, language, region):
-    return f"https://www.bing.com/news/search?q={quote_plus(query)}&format=rss&setlang={language}&cc={region}"
+    # Bing's China edition answers with a web page instead of a feed.
+    edition = "" if region == "CN" else f"&cc={region}"
+    return f"https://www.bing.com/news/search?q={quote_plus(query)}&format=rss&setlang={language}{edition}"
 
 
 def bing_items(text):
