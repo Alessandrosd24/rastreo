@@ -5,15 +5,25 @@ from pathlib import Path
 import shutil
 import sys
 
+from rastreo_open import find_browser
+
 
 TOOLS = (
     ("OpenCLI", ("opencli",), (), "Runs read-only site adapters and browser reads through your logged-in browser.", "https://github.com/jackwener/OpenCLI#quick-start"),
+    ("rsrc", ("rsrc",), (), "Lets rastreo_social.py read replies on X without an account, and live Reddit with yours.", "https://github.com/SamuelZ12/research-sources"),
     ("Agent Reach", ("agent-reach",), (), "Adds read-only access to community and media sources.", "https://github.com/Panniantong/Agent-Reach/blob/main/docs/install.md"),
-    ("yt-dlp", ("yt-dlp",), ("yt_dlp",), "Reads video metadata and subtitles from supported sites.", "https://github.com/yt-dlp/yt-dlp/wiki/Installation"),
+    ("yt-dlp", ("yt-dlp",), ("yt_dlp",), "Lets rastreo read video captions, and listen to or look at a video.", "https://github.com/yt-dlp/yt-dlp/wiki/Installation"),
+    ("rastreo-listen", ("rastreo-listen",), (), "Lets rastreo_watch.py transcribe 75 languages with about 100 MB of memory (also needs ffmpeg).", "https://github.com/dkaraush/tinyasr"),
+    ("faster-whisper", (), ("faster_whisper",), "Heavier transcriber, used when rastreo-listen is missing (also needs ffmpeg).", "https://github.com/SYSTRAN/faster-whisper"),
     ("Crawl4AI", ("crwl", "crawl4ai", "crawl4ai-doctor"), ("crawl4ai",), "Renders JavaScript pages and extracts Markdown.", "https://docs.crawl4ai.com/core/installation/"),
-    ("Docling", ("docling",), ("docling",), "Converts PDFs and office documents to structured Markdown.", "https://docling-project.github.io/docling/getting_started/installation/"),
+    ("ddgs", ("ddgs",), ("ddgs",), "Adds general web search, with no API key, to rastreo_search.py.", "https://github.com/deedy5/ddgs"),
+    ("pdfminer.six", (), ("pdfminer",), "Lets rastreo read PDFs and check quotes inside them.", "https://github.com/pdfminer/pdfminer.six"),
+    ("Docling", ("docling",), ("docling",), "Heavier document converter with OCR for scans and complex tables.", "https://docling-project.github.io/docling/getting_started/installation/"),
     ("Scrapling", ("scrapling", "scrapling-mcp"), ("scrapling",), "Adds adaptive parsing and browser-backed crawling.", "https://scrapling.readthedocs.io/en/latest/"),
 )
+
+
+FILES = ("SKILL.md", "rastreo_clock.py", "rastreo_open.py", "rastreo_read.py", "rastreo_search.py", "rastreo_social.py", "rastreo_verify.py", "rastreo_watch.py", "references/hosts.md", "references/sources.md")
 
 
 def installed(commands, modules):
@@ -28,12 +38,17 @@ def print_doctor(session_mcps=None):
     python = "py -3 -m pip" if windows else "python3 -m pip"
     print("Rastreo doctor (display only; no installs or config reads).")
     print("Native search in your AI client is enough for every mode.")
+    browser = find_browser()
+    print(f"\n{'Available' if browser else 'Missing'}: Chrome, Edge, Chromium or Brave - Lets rastreo_read.py read pages that need JavaScript.")
     for name, commands, modules, benefit, docs in TOOLS:
         print(f"\n{'Available' if installed(commands, modules) else 'Missing'}: {name} - {benefit}")
         if name == "OpenCLI":
             print("  Requires Node.js 20.18.1 or newer. Check with node --version.")
             print("  Install: npm install -g @jackwener/opencli")
             print("  For browser-backed reads, add the Browser Bridge extension from the guide.")
+        elif name == "rsrc":
+            print("  Install with uv: uv tool install research-sources")
+            print("  For Reddit, sign in once: python <skill-folder>/rastreo_social.py connect")
         elif name == "Agent Reach":
             if not shutil.which("uv"):
                 uv_recipe = "winget install --id=astral-sh.uv -e" if windows else (
@@ -42,14 +57,23 @@ def print_doctor(session_mcps=None):
                 print(f"  Install uv first: {uv_recipe}")
                 print("  Other uv install methods: https://docs.astral.sh/uv/getting-started/installation/")
                 print("  Open a new terminal after installing uv.")
-            print("  Install: uv tool install https://github.com/Panniantong/Agent-Reach/releases/download/v1.6.1/agent-reach.zip")
+            print("  Install: uv tool install https://github.com/Panniantong/Agent-Reach/releases/download/v1.6.3/agent-reach.zip")
             print("  If agent-reach is missing from PATH, run uv tool update-shell and open a new terminal.")
             print("  Set up the skill and default channels: agent-reach setup")
         elif name == "yt-dlp":
             print(f'  Install: {python} install -U "yt-dlp[default]"')
+        elif name == "rastreo-listen":
+            print("  Needs Rust (https://rustup.rs). From this checkout: cargo install --locked --path listen")
+        elif name == "faster-whisper":
+            print(f"  Install: {python} install -U faster-whisper")
+            print("  ffmpeg: https://ffmpeg.org/download.html")
         elif name == "Crawl4AI":
             print(f"  Install: {python} install -U crawl4ai")
             print("  Set up browser dependencies: crawl4ai-setup")
+        elif name == "ddgs":
+            print(f"  Install: {python} install -U ddgs")
+        elif name == "pdfminer.six":
+            print(f"  Install: {python} install -U pdfminer.six")
         elif name == "Docling":
             if system == "Darwin" and platform.machine() == "x86_64":
                 print('  With Python 3.12: python3 -m pip install "docling[mac_intel]"')
@@ -94,7 +118,8 @@ def main():
 
         return clock_main(sys.argv[2:])
 
-    parser.add_argument("client", choices=("claude", "codex", "opencode", "antigravity", "cursor", "gemini", "doctor", "clock"))
+    parser.add_argument("client", choices=("claude", "codex", "opencode", "antigravity", "cursor", "gemini", "agents", "doctor", "clock"), help="agents = shared ~/.agents/skills folder read by Codex, OpenCode, Cursor and Antigravity")
+    parser.add_argument("--update", action="store_true", help="Replace files that differ, keeping each old one as <name>.bak")
     parser.add_argument("--session-mcps", nargs="*", help="Complete list of MCP server names visible in the active session")
     args = parser.parse_args()
     client = args.client
@@ -105,6 +130,7 @@ def main():
 
     skill_roots = {
         "claude": Path.home() / ".claude" / "skills",
+        "agents": Path.home() / ".agents" / "skills",
         "codex": Path.home() / ".agents" / "skills",
         "opencode": Path.home() / ".agents" / "skills",
         "antigravity": Path.home() / ".gemini" / "config" / "skills",
@@ -113,12 +139,22 @@ def main():
     }
     skill_dir = skill_roots[client] / "rastreo"
     source_dir = Path(__file__).parent
-    files = {name: (source_dir / name).read_bytes() for name in ("SKILL.md", "rastreo_clock.py", "references/sources.md")}
+    files = {name: (source_dir / name).read_bytes() for name in FILES}
     targets = {name: skill_dir / name for name in files}
+    backups = []
 
     for name, target in targets.items():
         if target.exists() and target.read_bytes() != files[name]:
-            parser.exit(1, f"Existing {name} differs and was preserved: {target}\n")
+            if not args.update:
+                parser.exit(1, f"Existing {name} differs and was preserved: {target}\nRun again with --update to replace it and keep a .bak copy.\n")
+            backup = target.with_name(target.name + ".bak")
+            if backup.exists():
+                parser.exit(1, f"Backup already exists, move it first: {backup}\n")
+            backups.append((target, backup))
+
+    for target, backup in backups:
+        target.rename(backup)
+        print(f"Backed up: {backup}")
 
     for name, target in targets.items():
         target.parent.mkdir(parents=True, exist_ok=True)

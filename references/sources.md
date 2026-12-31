@@ -9,7 +9,7 @@ Use the subject's official API, documentation, registry, or forum first when it 
 | Science and health | Publication languages and languages of agencies relevant to the population | PubMed, trial registries, journal articles, public health authorities |
 | Finance and crypto | Languages of issuers, regulators, and trading markets | Exchange notices, regulatory filings, project docs, public ledger explorers |
 | Law and regulation | Official languages of the relevant jurisdiction | Legislation databases, gazettes, regulator and court publications |
-| Games | Developer and active player-community languages, e.g. Brazilian Portuguese, Spanish, Indonesian, and Thai for Roblox | Publisher patch notes, official forums, developer portals |
+| Games | Developer and active player-community languages, e.g. Korean, Japanese, Brazilian Portuguese or Spanish | Publisher patch notes, official forums, developer portals |
 | News | Languages spoken where the event occurred | Official statements, local reporting, independent wires, archives |
 | Any other topic | Languages of the people, places, and markets involved | Official sources, specialist communities, reviews, local reporting |
 | Local shopping | User's country and local seller languages, e.g. Spanish for Peru | Local marketplaces, retailer sites, classifieds, consumer forums |
@@ -18,9 +18,13 @@ Use the subject's official API, documentation, registry, or forum first when it 
 ## 1. Source inventory and recipes
 
 ### 1A. General search
+- **Start with one call to `rastreo_search.py`.** It queries keyless sources in parallel, in the languages you choose, and prints one dated line per result. Write each query in its own language, with the words people there use, not a literal translation:
+  `python <skill-folder>/rastreo_search.py "en:AI basic act" "ko:인공지능 기본법" "es-PE:ley de inteligencia artificial" --days 30`
+  `--topic general` (default): news and Wikipedia in any language (Bing News lines link to the article, Google News lines name only the publisher), plus general web results if `ddgs` is installed. `site:` filters work with `--sources web`, for example `"en:site:reddit.com <terms>" --sources web --days 0`. Other topics add their own sources: tech, ai, security, science, health, law, finance, shopping, travel, culture, games, apps and social (Reddit, X, YouTube, TikTok and open networks). Combine them with commas. `--forum discuss.python.org` searches any Discourse forum, and `--stack cooking` any Stack Exchange site; both can be repeated. Forum queries accept Discourse filters such as `#category` and `order:latest`.
+  Use native web search for what it does not cover. If the shell has no network access, use the recipes below.
 
 - Use native web search for broad discovery and independent checks. If a second provider is available, add an independent engine such as Parallel Search or You.com through its configured connector. Use search for discovery and fetch for reading. In FULL, run key query variants across both engines when available.
-- For independent sites and small-web results, try Marginalia (`https://api.marginalia.nu/public/search/<query>?count=10`) or Wiby (`https://wiby.me/json/?q=<query>`). URL-encode query terms.
+- For independent sites and small-web results, try Wiby (`https://wiby.me/json/?q=<query>`). URL-encode query terms.
 - Try exact names, model numbers, quoted phrases, dates, and `site:` filters. Deduplicate mirrors and syndicated copies.
 
 ### 1B. People, discussion, and opinion
@@ -44,7 +48,7 @@ Run available search engines in the language of the community. Treat the URLs as
 | English | Hacker News Algolia and Stack Exchange (1B), specialist forums, and GitHub. |
 | Spanish | Local press, forums, and marketplaces in the relevant country. |
 | Simplified Chinese | CSDN, Juejin, V2EX, Zhihu, Weibo, Bilibili, Xiaohongshu, Kanxue, 52pojie. Use platform search, site filters, or installed OpenCLI read commands. |
-| Russian | Habr and Xakep. Habr articles: `https://habr.com/kek/v2/articles/?query=<query>&fl=ru&hl=ru`. |
+| Russian | Habr and Xakep. Habr feed: `https://habr.com/ru/rss/search/?q=<query>&target_type=posts&order=date`. |
 | Japanese | Qiita: `https://qiita.com/api/v2/items?query=<query>`. Zenn: `https://zenn.dev/api/search?q=<query>&source=articles`. Also try note.com. |
 | Korean | Velog and Tistory through local queries and site filters. |
 | Hindi / India | Search in Hindi and English. Try relevant YouTube channels and r/developersIndia if the topic fits. |
@@ -57,7 +61,7 @@ Run available search engines in the language of the community. Treat the URLs as
 - Delegate platform-specific lookups to the optional `agent-reach` skill or CLI for YouTube transcripts, Bilibili, V2EX, RSS, and related sources. Use the local capability report as a guide and record the outcome of actual reads.
 - Try OpenCLI's YouTube comments and transcript read commands. Search YouTube with `yt-dlp --no-update --flat-playlist --print "%(title)s | %(channel)s | %(url)s" "ytsearch6:<query>"` when installed. Use captions if available.
 - For secondary video sources such as Odysee, try a platform search or site filter when relevant.
-- For audio the user may process, use a configured local transcriber such as faster-whisper when captions are missing. Cite timestamps. For PDF, DOCX, or scans, use optional Docling, for example `docling <file> --to md --output <directory>` if supported by installed help.
+- For audio the user may process, use a configured local transcriber such as faster-whisper when captions are missing. Cite timestamps. `rastreo_read.py` reads PDFs with pdfminer.six. For DOCX use optional MarkItDown (`markitdown <file>`), and Docling for scans and complex tables.
 
 ### 1E. Academic
 

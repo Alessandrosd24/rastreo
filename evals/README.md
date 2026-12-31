@@ -123,3 +123,47 @@ Report per case as `facts: n/4; source checks: n/2; workflow checks: n/1` when a
 | USB Type-C | 1/4 | 4/4 | +3 |
 | Raspberry Pi Pico W | 1/4 | 4/4 | +3 |
 | Wi-Fi 6E | 2/4 | 4/4 | +2 |
+
+## Citation check, old skill versus new (2026-12-31)
+
+Each run received the same question and time limit, read one version of the skill from a local folder, and saved its 8 most important claims with an exact quote. `rastreo_verify.py` then scored every ledger. "Old" is commit `4e3ebb7`.
+
+| Model | Questions | Old: quotes confirmed | New: quotes confirmed |
+|---|---|---|---|
+| Claude Haiku | 3 | 7 of 20 (11 not found, 2 unreadable) | 24 of 24 |
+| Claude Sonnet 5.6, medium effort | 2 | 15 of 16 (1 not found) | 16 of 16 |
+| Codex | 1 | not run | 8 of 8 |
+| Antigravity | 1 | not run | 8 of 8 |
+
+Read this with care. It is one run per case, and the new skill tells the agent to run the same script that scores it, so this measures whether quotes are real, not whether the answers are better. The Sonnet, Codex and Antigravity runs predate `rastreo_search.py`. `SKILL.md` was shortened after all of these runs.
+
+### Cost of each version
+
+Same questions, one run each. "Fast path" is the version with `rastreo_read.py`; "Verified" is the one measured above. Tokens are all input tokens, including cached ones. Totals for the 3 Haiku and the 2 Sonnet questions:
+
+| Model | Version | Quotes confirmed | Time | Input tokens | Cost |
+|---|---|---|---|---|---|
+| Haiku | Old | 7 of 20 | 199 s | 1.90 M | $0.25 |
+| Haiku | Verified | 24 of 24 | 327 s | 3.80 M | $0.27 |
+| Haiku | Fast path | 24 of 24 | 216 s | 1.86 M | $0.18 |
+| Sonnet 5.6 | Old | 15 of 16 | 263 s | 2.26 M | $1.26 |
+| Sonnet 5.6 | Verified | 16 of 16 | 194 s | 1.70 M | $1.07 |
+| Sonnet 5.6 | Fast path | 16 of 16 | 279 s | 1.66 M | $1.14 |
+
+The fast path clearly helps Haiku. For Sonnet it does not beat the version before it: fewer steps, but more time in these two runs.
+
+### Held-out questions, blind judge
+
+Six new questions, never used for tuning, run once per model with the old skill (`4e3ebb7`) and commit `3372fdf`. Sonnet 5.6, with web search, compared the two reports without knowing which was which. Prefer these results to the tables above, whose questions guided the changes. Haiku question 6 was judged twice and averaged.
+
+| | Haiku old | Haiku new | Sonnet old | Sonnet new |
+|---|---|---|---|---|
+| Quotes confirmed | 44 of 48 | 48 of 48 | 46 of 48 | 48 of 48 |
+| Mean score, 0-10 | 6.0 | 7.75 | 8.5 | 8.3 |
+| Correct facts | 57.5 | 64 | 86 | 82 |
+| Wrong statements | 13 | 6 | 1 | 2 |
+| Missed facts | 23.5 | 18 | 17 | 19 |
+| Time | 433 s | 656 s | 638 s | 604 s |
+| Input tokens | 4.28 M | 5.34 M | 4.42 M | 4.70 M |
+
+The new skill helps Haiku: it won five questions and tied one, at the price of about 50% more time. With Sonnet the answers are equal within the noise. One Haiku run saved its files in the skill folder; they were moved before scoring, and the skill now says where to write. Topic sources, stricter quote checks and task recipes came later and are not measured here.
