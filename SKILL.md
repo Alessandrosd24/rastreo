@@ -9,7 +9,7 @@ Use `rastreo fast <topic>`, `rastreo medium <topic>`, or `rastreo full <topic>` 
 
 ## 0. Set the research clock
 
-Before the first search, run `python <skill-folder>/rastreo_clock.py`. It prints the user's local time, the research window (30 days by default) and date filters for each source. Use `--days N` for another window, `--unlimited` for historical questions, and `--timezone <IANA zone>` when the user's zone differs from this machine's. Without the script, use `date` or `Get-Date -Format o` and compute the window from that.
+In MEDIUM and FULL, or when the answer depends on a local market, start with `python <skill-folder>/rastreo_clock.py`. It prints the user's local time, the research window (30 days by default) and date filters for each source. Use `--days N` for another window, `--unlimited` for historical questions, and `--timezone <IANA zone>` when the user's zone differs from this machine's. Without the script, use `date` or `Get-Date -Format o` and compute the window from that.
 
 Date filters can let older pages through, so check dates on the page. Say whether each date is publication, update or event, label missing dates, and keep older background material apart from recent findings. If the topic needs older evidence, say why and widen the window.
 
@@ -17,7 +17,18 @@ When the answer depends on a local market, use the country named in the request,
 
 ## What this adds to your agent
 
-You already know how to search, split a question and write a summary. Do that your own way. Follow this skill for what agents do not do reliably on their own: a real clock and local market, sources in other languages, communities behind awkward routes, quotes checked against the live page, and an honest list of what was not covered. Before the first search, read your agent's row in `references/hosts.md`. If one or two searches settle the question, answer and stop.
+You already know how to search, split a question and write a summary. Do that your own way. Follow this skill for what agents do not do reliably on their own: a real clock and local market, sources in other languages, communities behind awkward routes, quotes checked against the live page, and an honest list of what was not covered. If one or two searches settle the question, answer and stop.
+
+## Fast path
+
+Use this for FAST, and as the first pass of MEDIUM and FULL. Four commands do most of the work, so aim for about 10 tool calls in FAST. `<dir>` is this skill's folder.
+
+1. **Search** every language in one call: `python <dir>/rastreo_search.py "en:<query>" "zh:<query in Chinese>" "ru:<query in Russian>" --topic general|tech|science|roblox --days 30 --limit 4`. It also prints the local time and the window, so FAST does not need the clock unless the answer depends on a local market. Use native search for the gaps, mainly official pages.
+2. **Read** the best 4-6 pages in one call: `python <dir>/rastreo_read.py <url> <url> ... --find "word, word, number"`. It prints only the matching passages, as exact text. Repeat it with other words before fetching a whole page.
+3. **Write the ledger** in one go, copying quotes from those passages.
+4. **Verify** it once with `rastreo_verify.py`, fix what failed, and answer.
+
+Batch independent calls and do not reread what you already have. Open `references/sources.md` only when the search leaves a gap or the mode is MEDIUM or FULL, and `references/hosts.md` only when a tool is missing, blocked or stale.
 
 ## Modes and setup
 
@@ -35,8 +46,7 @@ For `rastreo doctor`, list the search tools visible in this session and run `ins
 
 ## 1. Routes, local setup and token economy (all modes)
 
-- **First sweep in one call:** `python <skill-folder>/rastreo_search.py "en:<query>" "<lang>:<query in that language>" --topic general|tech|science|roblox --days 30`. It searches keyless sources in parallel, in any language, and prints short dated lines. Then use native search for the gaps.
-- Recipes per source family: `references/sources.md`. If `references/local.md` exists, read it first: machine-specific tested routes (Reddit, X, Bluesky, YouTube, TikTok, IG) and dead routes not to retry.
+- If `references/local.md` exists, read it first: machine-specific tested routes (Reddit, X, Bluesky, YouTube, TikTok, IG) and dead routes not to retry.
 - **Ponytail rule (FAST, MEDIUM and FULL):** the cheapest route that answers wins. One-shot CLI/API calls before page fetches; search excerpts before full reads; stop a family at saturation; never open a page that a snippet already settles, because the verifier checks that quote for you. Add no source family the question does not need, and drop none it does.
 - **Keep raw output out of context:** cap CLI output (`| head`, `--limit`, `fields=`), save long extracts to scratch and grep them. Delegate broad sweeps to cheap agents with a ~30-line return cap.
 - **GitHub is mandatory when the topic involves a tool, library, CLI, API or a workaround** (all modes, FAST included): `gh search issues "<error or symptom>" --repo <owner/repo>` for known bugs and fixes, `gh search repos "<terms>" --sort stars` for alternatives, then `gh repo view` / `gh release view` to confirm activity and whether the fix shipped in the installed version.
@@ -56,7 +66,7 @@ Define the question in one line: exact names, markets and time window. In each l
 
 ### Read
 
-1. Open the most relevant results with native fetch or a public reader. For a project or download claiming to be official, read the publisher's page and verify its identity without downloading or executing files.
+1. Open the most relevant results with `rastreo_read.py`, then native fetch or a public reader for pages it cannot read. For a project or download claiming to be official, read the publisher's page and verify its identity without downloading or executing files.
 2. If a public page needs rendering or extraction, use Crawl4AI (`crwl`), Scrapling or an isolated browser, whichever is installed. Limit a site crawl to depth 2 and 30 pages. Stop at the first route that returns enough.
 3. For a source the user can open in an authorized browser profile, use the browser connector in read-only mode and leave existing tabs alone.
 4. Save long extracts to a scratch file and search them there.

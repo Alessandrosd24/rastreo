@@ -18,7 +18,7 @@ TOOLS = (
 )
 
 
-FILES = ("SKILL.md", "rastreo_clock.py", "rastreo_search.py", "rastreo_verify.py", "references/hosts.md", "references/sources.md")
+FILES = ("SKILL.md", "rastreo_clock.py", "rastreo_read.py", "rastreo_search.py", "rastreo_verify.py", "references/hosts.md", "references/sources.md")
 
 
 def installed(commands, modules):

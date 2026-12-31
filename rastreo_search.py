@@ -192,6 +192,8 @@ def main(argv=None):
         parser.error("none of those sources serves the languages requested")
     with ThreadPoolExecutor(WORKERS) as pool:
         found = list(pool.map(lambda job: search(*job, args.days, args.limit, args.timeout), jobs))
+    now = datetime.now().astimezone()
+    print(f"Local time {now:%Y-%m-%d %H:%M %z}. Window: " + (f"since {now - timedelta(days=args.days):%Y-%m-%d}" if args.days else "any date"))
     seen = set()
     for (name, query), (results, note) in zip(jobs, found):
         print(f"\n[{query[0]}] {name}: {note}")

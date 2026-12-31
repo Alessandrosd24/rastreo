@@ -39,6 +39,7 @@ NEXT_STEP = {
 
 class TextExtractor(HTMLParser):
     SKIPPED = {"script", "style", "noscript", "template"}
+    INLINE = {"a", "abbr", "b", "bdi", "cite", "code", "em", "font", "i", "mark", "q", "s", "small", "span", "strong", "sub", "sup", "u", "wbr"}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -48,16 +49,22 @@ class TextExtractor(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if self.skipping is None and tag in self.SKIPPED:
             self.skipping = tag
+        if tag not in self.INLINE:
+            self.parts.append("\n")
         if tag == "meta":
-            self.parts.append(dict(attrs).get("content") or "")
+            meta = dict(attrs)
+            if "description" in (meta.get("name") or meta.get("property") or ""):
+                self.parts.append(meta.get("content") or "")
 
     def handle_endtag(self, tag):
+        if tag not in self.INLINE:
+            self.parts.append("\n")
         if tag == self.skipping:
             self.skipping = None
 
     def handle_data(self, data):
         if self.skipping is None:
-            self.parts.append(data)
+            self.parts.append(re.sub(r"\s+", " ", data))
 
 
 @lru_cache(maxsize=64)

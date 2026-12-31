@@ -136,3 +136,18 @@ Each run received the same question and time limit, read one version of the skil
 | Antigravity | 1 | not run | 8 of 8 |
 
 Read this with care. It is one run per case, and the new skill tells the agent to run the same script that scores it, so this measures whether quotes are real, not whether the answers are better. The Sonnet, Codex and Antigravity runs predate `rastreo_search.py`. `SKILL.md` was shortened after all of these runs.
+
+### Cost of each version
+
+Same questions, one run each. "Fast path" is the version with `rastreo_read.py`; "Verified" is the one measured above. Tokens are all input tokens, including cached ones. Totals for the 3 Haiku and the 2 Sonnet questions:
+
+| Model | Version | Quotes confirmed | Time | Input tokens | Cost |
+|---|---|---|---|---|---|
+| Haiku | Old | 7 of 20 | 199 s | 1.90 M | $0.25 |
+| Haiku | Verified | 24 of 24 | 327 s | 3.80 M | $0.27 |
+| Haiku | Fast path | 24 of 24 | 216 s | 1.86 M | $0.18 |
+| Sonnet 5.6 | Old | 15 of 16 | 263 s | 2.26 M | $1.26 |
+| Sonnet 5.6 | Verified | 16 of 16 | 194 s | 1.70 M | $1.07 |
+| Sonnet 5.6 | Fast path | 16 of 16 | 279 s | 1.66 M | $1.14 |
+
+The fast path clearly helps Haiku. For Sonnet it does not beat the version before it: fewer steps, but more time in these two runs.

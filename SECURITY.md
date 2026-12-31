@@ -12,11 +12,12 @@ Rastreo is a few small, readable files plus an installer. You can audit all of i
 | `install.py doctor` | Your `PATH` and installed Python packages | Nothing | None | None. It only prints install commands for you to run yourself |
 | `rastreo_clock.py` | Local date, time zone, OS region and locale, and `~/.rastreo.json` if present | Nothing | None | On Windows, read-only PowerShell queries for time zone and region |
 | `rastreo_search.py` | Nothing | Nothing | Sends your query to the public search services listed in its `SOURCES` table, such as Google News, Wikipedia and Hacker News | None |
+| `rastreo_read.py` | Nothing | Nothing | GET requests to the URLs you give it, and their redirects | None |
 | `rastreo_verify.py` | The ledger file you give it | Nothing | GET requests to the URLs in that ledger, and their redirects | None |
 
 Do not put private information in search queries. No API key or account is used.
 
-Both network scripts share one fetch function. It accepts only `http` and `https`, sends no cookies or credentials, reads at most 5 MB per page (25 MB for a PDF) and never executes page content. It refuses hosts that resolve to private or local addresses, including after a redirect. The address is resolved again when connecting, so a hostile DNS server could still change it in between: do not run the verifier on untrusted ledgers inside a sensitive network.
+The network scripts share one fetch function. It accepts only `http` and `https`, sends no cookies or credentials, reads at most 5 MB per page (25 MB for a PDF) and never executes page content. It refuses hosts that resolve to private or local addresses, including after a redirect. The address is resolved again when connecting, so a hostile DNS server could still change it in between: do not run the verifier on untrusted ledgers inside a sensitive network.
 
 No file downloads code, installs packages, sends telemetry, or looks up your IP address.
 

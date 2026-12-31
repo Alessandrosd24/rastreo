@@ -40,6 +40,14 @@ python rastreo_search.py "en:AI basic act" "ko:인공지능 기본법" "pt-BR:ma
 
 One call queries public sources in parallel, with no API keys or accounts, and prints one short dated line per result. News and Wikipedia work in any language they publish in. `--topic tech`, `science` and `roblox` add specialist sources, including Chinese, Japanese and Russian developer communities. A source that fails is reported and does not stop the rest.
 
+## Read only what matters
+
+```
+python rastreo_read.py https://docs.python.org/3/library/stdtypes.html https://peps.python.org/pep-0468/ --find "insertion order, guaranteed"
+```
+
+It opens the pages in parallel and prints the publication date it finds and the passages that contain your words, as exact text. An agent spends far fewer tokens than by loading whole pages.
+
 ## Check the citations
 
 Research agents sometimes cite pages that do not exist or do not say what they claim. Rastreo keeps a ledger of key claims, one JSON object per line, and `rastreo_verify.py` reopens each page to look for the exact quote:
