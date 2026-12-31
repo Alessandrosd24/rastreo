@@ -19,6 +19,12 @@ def reader(url, timeout):
 
 
 class ReadTest(unittest.TestCase):
+    def test_table_cell_comes_with_its_row(self):
+        text = "Language\nSpanish\n5.7%\n30 MB\nItalian\n9.1%"
+        found = rr.select(text, ["Spanish"], 800)[0]
+        self.assertEqual(found, ["Spanish 5.7% 30 MB Italian"])
+        self.assertTrue(quote_in_page(found[0], text))
+
     def test_only_matching_passages_with_date(self):
         text = rr.report("https://a.example", ["rate is", "0.0038"], 1000, 1, reader)
         self.assertIn("- The rate is 0.0038 since July.", text)

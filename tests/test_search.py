@@ -28,6 +28,17 @@ def answer(text):
 
 
 class SearchTest(unittest.TestCase):
+    def test_github_limit_falls_back_to_the_gh_program(self):
+        def refuse(url, timeout):
+            raise urllib.error.HTTPError(url, 403, "", {}, None)
+
+        with mock.patch.object(rs.shutil, "which", return_value="gh"), mock.patch.object(rs.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0, stdout=b"{}")
+            self.assertEqual(rs.fetch_politely("github", "https://api.github.com/x", 5, refuse)[1], "{}")
+            run.return_value = mock.Mock(returncode=1, stdout=b"")
+            with self.assertRaises(urllib.error.HTTPError):
+                rs.fetch_politely("github", "https://api.github.com/x", 5, refuse)
+
     def test_query_needs_a_language_and_accepts_a_region(self):
         self.assertEqual(rs.parse_query("es-pe:ley: nueva"), ("es", "PE", "ley: nueva"))
         self.assertEqual(rs.parse_query("ko:인공지능"), ("ko", "KR", "인공지능"))

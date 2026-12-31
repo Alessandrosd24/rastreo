@@ -325,7 +325,18 @@ def clean(title):
 
 
 def fetch_politely(name, url, timeout, fetcher):
-    """Query the forum one search at a time and, if it asks for a short wait, wait once."""
+    """Query the forum one search at a time and, if it asks for a short wait, wait once. When GitHub refuses
+    more anonymous searches, ask again through the user's own gh program, which has a higher limit."""
+    if name in ("github", "githubissues"):
+        try:
+            return fetcher(url, timeout)
+        except urllib.error.HTTPError as error:
+            if error.code not in (403, 429) or not shutil.which("gh"):
+                raise
+            answer = subprocess.run(["gh", "api", url], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
+            if answer.returncode:
+                raise
+            return "application/json", answer.stdout.decode("utf-8", "replace"), ""
     if not name.startswith("forum "):
         return fetcher(url, timeout)
     with FORUMS:

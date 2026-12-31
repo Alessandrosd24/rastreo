@@ -16,6 +16,7 @@ from rastreo_verify import normalize, plain
 
 WORKERS = 8
 MAX_PASSAGE = 500
+SHORT_PASSAGE = 25
 DATE_PATTERNS = (
     r"(?:datePublished|article:published_time)\"?[^0-9]{1,40}(\d{4}-\d{2}-\d{2})",
     r"<time[^>]+datetime=\"(\d{4}-\d{2}-\d{2})",
@@ -63,8 +64,11 @@ def select(text, terms, budget):
     """Best passages first by number of different terms, printed in page order within the budget."""
     matchers = [matcher(term) for term in terms if normalize(term)]
     scored, seen = [], set()
-    for position, passage in enumerate(passages(text)):
+    parts = list(passages(text))
+    for position, passage in enumerate(parts):
         score = sum(matches(passage) for matches in matchers)
+        if score and len(passage) < SHORT_PASSAGE and passage[-1] not in ".!?。！？":  # a table cell says little alone
+            passage = " ".join(parts[position:position + 4])
         if score and passage not in seen:
             seen.add(passage)
             scored.append((-score, position, passage[:MAX_PASSAGE * 2]))
