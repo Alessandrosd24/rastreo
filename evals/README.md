@@ -123,3 +123,16 @@ Report per case as `facts: n/4; source checks: n/2; workflow checks: n/1` when a
 | USB Type-C | 1/4 | 4/4 | +3 |
 | Raspberry Pi Pico W | 1/4 | 4/4 | +3 |
 | Wi-Fi 6E | 2/4 | 4/4 | +2 |
+
+## Citation check, old skill versus new (2026-12-31)
+
+Each run received the same question and time limit, read one version of the skill from a local folder, and saved its 8 most important claims with an exact quote. `rastreo_verify.py` then scored every ledger. "Old" is commit `4e3ebb7`.
+
+| Model | Questions | Old: quotes confirmed | New: quotes confirmed |
+|---|---|---|---|
+| Claude Haiku | 3 | 7 of 20 (11 not found, 2 unreadable) | 24 of 24 |
+| Claude Sonnet 5.6, medium effort | 2 | 15 of 16 (1 not found) | 16 of 16 |
+| Codex | 1 | not run | 8 of 8 |
+| Antigravity | 1 | not run | 8 of 8 |
+
+Read this with care. It is one run per case, and the new skill tells the agent to run the same script that scores it, so this measures whether quotes are real, not whether the answers are better. The Sonnet, Codex and Antigravity runs predate `rastreo_search.py`. `SKILL.md` was shortened after all of these runs.

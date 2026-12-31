@@ -1,16 +1,22 @@
 # Security
 
-Rastreo is two small, readable files plus an installer. You can audit all of it in a few minutes, and you should before installing any agent skill.
+Rastreo is a few small, readable files plus an installer. You can audit all of it in a few minutes, and you should before installing any agent skill.
 
 ## What each file does
 
 | File | Reads | Writes | Network | Runs commands |
 |---|---|---|---|---|
 | `SKILL.md` | None | None | None | Instructions for your agent only |
-| `references/sources.md` | None | None | None | Source recipes for your agent, read on demand |
-| `install.py <client>` | Its own `SKILL.md`, `rastreo_clock.py` and `references/sources.md` | Copies them into the client's skill folder (for example `~/.claude/skills/rastreo/`). Never overwrites a different existing file | None | None |
+| `references/sources.md`, `references/hosts.md` | None | None | None | Reference text for your agent, read on demand |
+| `install.py <client>` | Its own copies of the files in this table, except itself | Copies them into the client's skill folder (for example `~/.claude/skills/rastreo/`). A different existing file is left alone, or renamed to `.bak` if you pass `--update` | None | None |
 | `install.py doctor` | Your `PATH` and installed Python packages | Nothing | None | None. It only prints install commands for you to run yourself |
 | `rastreo_clock.py` | Local date, time zone, OS region and locale, and `~/.rastreo.json` if present | Nothing | None | On Windows, read-only PowerShell queries for time zone and region |
+| `rastreo_search.py` | Nothing | Nothing | Sends your query to the public search services listed in its `SOURCES` table, such as Google News, Wikipedia and Hacker News | None |
+| `rastreo_verify.py` | The ledger file you give it | Nothing | GET requests to the URLs in that ledger, and their redirects | None |
+
+Do not put private information in search queries. No API key or account is used.
+
+Both network scripts share one fetch function. It accepts only `http` and `https`, sends no cookies or credentials, reads at most 5 MB per page and never executes page content. It refuses hosts that resolve to private or local addresses, including after a redirect. The address is resolved again when connecting, so a hostile DNS server could still change it in between: do not run the verifier on untrusted ledgers inside a sensitive network.
 
 No file downloads code, installs packages, sends telemetry, or looks up your IP address.
 

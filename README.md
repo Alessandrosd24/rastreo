@@ -1,6 +1,6 @@
 # Rastreo
 
-Rastreo gives your AI agent access to the whole internet, in many languages. Universal: it can be used for any purpose and any topic. It runs in agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reports dates, coverage, and gaps.
+Rastreo gives your AI agent access to the whole internet, in many languages. Universal: it can be used for any purpose and any topic. It runs in agents that support `SKILL.md`. It combines general search with relevant official, specialist, and community sources, then reopens the cited pages to check its quotes and reports dates, coverage, and gaps.
 
 ![rastreo demo: doctor, clock and a FAST result](assets/demo-v3.gif)
 
@@ -20,8 +20,9 @@ Requires Python 3.9 or newer; no third-party Python packages. From this reposito
 | Antigravity | `python install.py antigravity` | `~/.gemini/config/skills/rastreo/` |
 | Cursor | `python install.py cursor` | `~/.cursor/skills/rastreo/` |
 | Gemini CLI | `python install.py gemini` | `~/.gemini/skills/rastreo/` |
+| Several at once | `python install.py agents` | `~/.agents/skills/rastreo/`, read by Codex, OpenCode, Cursor and Antigravity |
 
-On Windows, use `py -3 install.py <client>`; on macOS or Linux, use `python3 install.py <client>`. The installer adds `SKILL.md`, its clock helper, and `references/sources.md` (source recipes the agent reads on demand, which keeps each run lighter). It preserves an existing installation if any file differs. Restart or reload the client if the skill does not appear.
+On Windows, use `py -3 install.py <client>`; on macOS or Linux, use `python3 install.py <client>`. The installer adds `SKILL.md`, the clock and verifier scripts, and two references the agent reads on demand: `sources.md` (source recipes) and `hosts.md` (search limits of each agent). It preserves an existing installation if any file differs. To upgrade, add `--update`: it replaces changed files and keeps each old one as `.bak`. Restart or reload the client if the skill does not appear.
 
 The client paths follow their current skill documentation: [Claude Code](https://code.claude.com/docs/en/skills), [Codex](https://developers.openai.com/codex/skills), [OpenCode](https://opencode.ai/docs/skills/), [Antigravity](https://antigravity.google/docs/customization-discovery?tab=cli), [Cursor](https://cursor.com/docs/skills), and [Gemini CLI](https://geminicli.com/docs/cli/skills/). OpenCode also discovers the shared `.agents/skills` directory.
 
@@ -30,6 +31,32 @@ The client paths follow their current skill documentation: [Claude Code](https:/
 Ask the agent for `rastreo fast`, `rastreo medium`, or `rastreo full` followed by a topic. The skill checks the local date/time and defaults to a rolling 30-day window. To change that window or use historical sources, run `python <skill-folder>/rastreo_clock.py --days N` or `--unlimited`; from this checkout, use `python install.py clock --days N` or `python install.py clock --unlimited`.
 
 The clock may read `~/.rastreo.json` for `country` and `language`; otherwise it uses local OS, locale, and timezone signals. It does not need network access. Search itself requires web search in the active client. Optional integrations and tools are listed by `python install.py doctor`; none are required.
+
+## Search many languages at once
+
+```
+python rastreo_search.py "en:AI basic act" "ko:인공지능 기본법" "pt-BR:marco legal da IA" --days 30
+```
+
+One call queries public sources in parallel, with no API keys or accounts, and prints one short dated line per result. News and Wikipedia work in any language they publish in. `--topic tech`, `science` and `roblox` add specialist sources, including Chinese, Japanese and Russian developer communities. A source that fails is reported and does not stop the rest.
+
+## Check the citations
+
+Research agents sometimes cite pages that do not exist or do not say what they claim. Rastreo keeps a ledger of key claims, one JSON object per line, and `rastreo_verify.py` reopens each page to look for the exact quote:
+
+```
+{"claim": "Dicts keep insertion order", "url": "https://docs.python.org/3/library/stdtypes.html", "quote": "Dictionary order is guaranteed to be insertion order"}
+```
+
+```
+python rastreo_verify.py ledger.jsonl
+```
+
+It separates quotes that are missing (`NOT_FOUND`), pages that do not exist (`DEAD_LINK`) and pages it could not read (`UNCHECKED`: blocked, PDF or JavaScript-only). It also points out numbers that are in the claim but not in the quote, and identical text on several sites. The exit code is 1 if a citation failed. You can use it on any ledger, with or without the skill.
+
+It checks that the words are on the page. It cannot tell whether they support the claim or whether the page is right.
+
+Run the tests with `python -m unittest discover tests`.
 
 See [evals](evals/) for reference topics and the comparison protocol.
 

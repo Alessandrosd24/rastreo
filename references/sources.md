@@ -18,9 +18,13 @@ Use the subject's official API, documentation, registry, or forum first when it 
 ## 1. Source inventory and recipes
 
 ### 1A. General search
+- **Start with one call to `rastreo_search.py`.** It queries keyless sources in parallel, in the languages you choose, and prints one dated line per result. Write each query in its own language, with the words people there use, not a literal translation:
+  `python <skill-folder>/rastreo_search.py "en:AI basic act" "ko:인공지능 기본법" "es-PE:ley de inteligencia artificial" --days 30`
+  `--topic general` (default): news and Wikipedia in any language. `--topic tech`: adds Hacker News, Stack Overflow, Lemmy, Bluesky, V2EX, CSDN, Juejin, Habr, Qiita and Zenn. `--topic science`: Europe PMC and Crossref. `--topic roblox`: Developer Forum. `--sources a,b` picks by name. `--days 0` removes the date limit.
+  Use native web search for what it does not cover. If the shell has no network access, use the recipes below.
 
 - Use native web search for broad discovery and independent checks. If a second provider is available, add an independent engine such as Parallel Search or You.com through its configured connector. Use search for discovery and fetch for reading. In FULL, run key query variants across both engines when available.
-- For independent sites and small-web results, try Marginalia (`https://api.marginalia.nu/public/search/<query>?count=10`) or Wiby (`https://wiby.me/json/?q=<query>`). URL-encode query terms.
+- For independent sites and small-web results, try Wiby (`https://wiby.me/json/?q=<query>`). URL-encode query terms.
 - Try exact names, model numbers, quoted phrases, dates, and `site:` filters. Deduplicate mirrors and syndicated copies.
 
 ### 1B. People, discussion, and opinion
@@ -44,7 +48,7 @@ Run available search engines in the language of the community. Treat the URLs as
 | English | Hacker News Algolia and Stack Exchange (1B), specialist forums, and GitHub. |
 | Spanish | Local press, forums, and marketplaces in the relevant country. |
 | Simplified Chinese | CSDN, Juejin, V2EX, Zhihu, Weibo, Bilibili, Xiaohongshu, Kanxue, 52pojie. Use platform search, site filters, or installed OpenCLI read commands. |
-| Russian | Habr and Xakep. Habr articles: `https://habr.com/kek/v2/articles/?query=<query>&fl=ru&hl=ru`. |
+| Russian | Habr and Xakep. Habr feed: `https://habr.com/ru/rss/search/?q=<query>&target_type=posts&order=date`. |
 | Japanese | Qiita: `https://qiita.com/api/v2/items?query=<query>`. Zenn: `https://zenn.dev/api/search?q=<query>&source=articles`. Also try note.com. |
 | Korean | Velog and Tistory through local queries and site filters. |
 | Hindi / India | Search in Hindi and English. Try relevant YouTube channels and r/developersIndia if the topic fits. |

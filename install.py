@@ -16,6 +16,9 @@ TOOLS = (
 )
 
 
+FILES = ("SKILL.md", "rastreo_clock.py", "rastreo_search.py", "rastreo_verify.py", "references/hosts.md", "references/sources.md")
+
+
 def installed(commands, modules):
     return any(shutil.which(command) for command in commands) or any(
         importlib.util.find_spec(module) is not None for module in modules
@@ -94,7 +97,8 @@ def main():
 
         return clock_main(sys.argv[2:])
 
-    parser.add_argument("client", choices=("claude", "codex", "opencode", "antigravity", "cursor", "gemini", "doctor", "clock"))
+    parser.add_argument("client", choices=("claude", "codex", "opencode", "antigravity", "cursor", "gemini", "agents", "doctor", "clock"), help="agents = shared ~/.agents/skills folder read by Codex, OpenCode, Cursor and Antigravity")
+    parser.add_argument("--update", action="store_true", help="Replace files that differ, keeping each old one as <name>.bak")
     parser.add_argument("--session-mcps", nargs="*", help="Complete list of MCP server names visible in the active session")
     args = parser.parse_args()
     client = args.client
@@ -105,6 +109,7 @@ def main():
 
     skill_roots = {
         "claude": Path.home() / ".claude" / "skills",
+        "agents": Path.home() / ".agents" / "skills",
         "codex": Path.home() / ".agents" / "skills",
         "opencode": Path.home() / ".agents" / "skills",
         "antigravity": Path.home() / ".gemini" / "config" / "skills",
@@ -113,12 +118,22 @@ def main():
     }
     skill_dir = skill_roots[client] / "rastreo"
     source_dir = Path(__file__).parent
-    files = {name: (source_dir / name).read_bytes() for name in ("SKILL.md", "rastreo_clock.py", "references/sources.md")}
+    files = {name: (source_dir / name).read_bytes() for name in FILES}
     targets = {name: skill_dir / name for name in files}
+    backups = []
 
     for name, target in targets.items():
         if target.exists() and target.read_bytes() != files[name]:
-            parser.exit(1, f"Existing {name} differs and was preserved: {target}\n")
+            if not args.update:
+                parser.exit(1, f"Existing {name} differs and was preserved: {target}\nRun again with --update to replace it and keep a .bak copy.\n")
+            backup = target.with_name(target.name + ".bak")
+            if backup.exists():
+                parser.exit(1, f"Backup already exists, move it first: {backup}\n")
+            backups.append((target, backup))
+
+    for target, backup in backups:
+        target.rename(backup)
+        print(f"Backed up: {backup}")
 
     for name, target in targets.items():
         target.parent.mkdir(parents=True, exist_ok=True)
