@@ -74,14 +74,9 @@ class SearchTest(unittest.TestCase):
         def busy(url, timeout):
             calls.append(url)
             raise urllib.error.HTTPError(url, 429, "", {"Retry-After": "3"}, None)
-        with mock.patch.object(rs.time, "sleep") as sleep:
-            self.assertEqual(rs.search("roblox", ("en", "US", "x"), 30, 5, 1, busy)[1], "unavailable (HTTP 429)")
+        with mock.patch.object(rs.time, "sleep") as sleep, mock.patch.dict(rs.SOURCES, {"forum a.example": rs.forum_source("a.example")}):
+            self.assertEqual(rs.search("forum a.example", ("en", "US", "x"), 30, 5, 1, busy)[1], "unavailable (HTTP 429)")
         self.assertEqual((len(calls), sleep.call_args.args), (2, (4,)))
-
-    def test_devforum_query_keeps_the_window(self):
-        since = f"{NOW - timedelta(days=30):%Y-%m-%d}"
-        self.assertTrue(rs.devforum_url("x", 30).endswith(f"after%3A{since}"))
-        self.assertNotIn("after", rs.devforum_url("x", 0))
 
     def test_dates_and_titles(self):
         self.assertEqual(rs.parse_date("2026-12-01T10:00:00.123Z").date().isoformat(), "2026-12-01")
@@ -92,6 +87,16 @@ class SearchTest(unittest.TestCase):
     def test_every_topic_uses_known_sources(self):
         for names in rs.TOPICS.values():
             self.assertLessEqual(set(names), set(rs.SOURCES))
+        self.assertEqual(set(rs.TOPICS), set(rs.HINTS))
+
+    def test_any_forum_or_stack_site(self):
+        _, url, items = rs.forum_source("discuss.example")
+        self.assertIn(f"after%3A{NOW - timedelta(days=30):%Y-%m-%d}", url("x", "en", "US", 30))
+        self.assertEqual(list(items('{"topics": [{"title": "T", "id": 4, "created_at": "d"}]}')), [("T", "https://discuss.example/t/4", "d")])
+        self.assertIn("site=cooking", rs.stack_source("cooking")[1]("x", "en", "US", 30))
+        for bad in ("https://a.example", "a.example/path", "a.example:80", "user@a"):
+            with self.subTest(bad), self.assertRaises(argparse.ArgumentTypeError):
+                rs.site_name(bad)
 
 
 if __name__ == "__main__":

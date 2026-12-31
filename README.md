@@ -38,7 +38,7 @@ The clock may read `~/.rastreo.json` for `country` and `language`; otherwise it 
 python rastreo_search.py "en:AI basic act" "ko:인공지능 기본법" "pt-BR:marco legal da IA" --days 30
 ```
 
-One call queries public sources in parallel, with no API keys or accounts, and prints one short dated line per result. News and Wikipedia work in any language they publish in. `--topic tech`, `science` and `roblox` add specialist sources, including Chinese, Japanese and Russian developer communities. A source that fails is reported and does not stop the rest.
+One call queries public sources in parallel, with no API keys or accounts, and prints one short dated line per result. News and Wikipedia work in any language they publish in. `--topic` picks the sources: general, tech, ai, security, science, health, law, finance, shopping, travel, culture, games or apps, combined with commas. `--forum discuss.python.org` adds any Discourse forum and `--stack cooking` any Stack Exchange site. A source that fails is reported and does not stop the rest.
 
 ## Read only what matters
 

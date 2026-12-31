@@ -24,7 +24,7 @@ from rastreo_verify import fetch
 WORKERS = 12
 TITLE_CHARS = 140
 MAX_WAIT = 12
-DEVFORUM = Lock()  # the forum answers 429 to parallel searches
+FORUMS = Lock()  # Discourse forums answer 429 to parallel searches
 # Main news edition for each language; a region in the query (es-PE) replaces it.
 EDITIONS = {
     "ar": "EG", "bn": "BD", "cs": "CZ", "da": "DK", "de": "DE", "el": "GR", "en": "US", "es": "MX", "fa": "IR", "fr": "FR",
@@ -69,14 +69,43 @@ def github_url(kind, query, days, field):
     return f"https://api.github.com/search/{kind}?q={quote_plus(query + since)}&per_page=20"
 
 
-def devforum_url(query, days, scope=""):
-    after = f" after:{datetime.now(timezone.utc) - timedelta(days=days):%Y-%m-%d}" if days else ""
-    return f"https://devforum.roblox.com/search.json?q={quote_plus(query + scope + after)}"
+def forum_source(host):
+    """Any forum that runs Discourse, such as discuss.python.org or community.openai.com."""
+    def url(query, language, region, days):
+        after = f" after:{datetime.now(timezone.utc) - timedelta(days=days):%Y-%m-%d}" if days else ""
+        return f"https://{host}/search.json?q={quote_plus(query + after)}"
+
+    def items(text):
+        for topic in json.loads(text).get("topics", []):
+            yield topic["title"], f"https://{host}/t/{topic['id']}", topic["created_at"]
+    return None, url, items
 
 
-def devforum_items(text):
-    for topic in json.loads(text).get("topics", []):
-        yield topic["title"], f"https://devforum.roblox.com/t/{topic['id']}", topic["created_at"]
+def stack_source(site):
+    """Any Stack Exchange site, such as cooking, travel, law or superuser."""
+    return (None, lambda q, l, r, d: f"https://api.stackexchange.com/2.3/search/advanced?q={quote_plus(q)}&site={site}&sort=relevance&pagesize=20",
+            lambda t: ((x["title"], x["link"], x["last_activity_date"]) for x in json.loads(t)["items"]))
+
+
+def nvd_url(query, days):
+    """The NVD lists oldest first and accepts windows of up to 120 days."""
+    now = datetime.now(timezone.utc)
+    window = f"&pubStartDate={now - timedelta(days=days):%Y-%m-%dT00:00:00.000}&pubEndDate={now:%Y-%m-%dT23:59:59.000}" if 0 < days < 120 else ""
+    return f"https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch={quote_plus(query)}&resultsPerPage=50{window}"
+
+
+def arxiv_items(text):
+    atom = "{http://www.w3.org/2005/Atom}"
+    for entry in ET.fromstring(text).iter(atom + "entry"):
+        yield entry.findtext(atom + "title"), (entry.findtext(atom + "id") or "").replace("http://", "https://"), entry.findtext(atom + "published")
+
+
+def trials(text):
+    for study in json.loads(text)["studies"]:
+        section = study["protocolSection"]
+        number = section["identificationModule"]["nctId"]
+        status = section["statusModule"]
+        yield f"[{status['overallStatus']}] {section['identificationModule']['briefTitle']}", f"https://clinicaltrials.gov/study/{number}", status.get("lastUpdatePostDateStruct", {}).get("date")
 
 
 def rss_items(text):
@@ -143,14 +172,57 @@ SOURCES = {
                  lambda t: (((x.get("title") or [""])[0], x["URL"], crossref_date(x)) for x in json.loads(t)["message"]["items"])),
     "europepmc": ({"en"}, lambda q, l, r, d: f"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query={quote_plus(q)}&format=json&pageSize=20",
                   lambda t: ((x["title"], f"https://europepmc.org/article/{x['source']}/{x['id']}", x.get("firstPublicationDate")) for x in json.loads(t)["resultList"]["result"])),
-    "robloxnews": ({"en"}, lambda q, l, r, d: devforum_url(q, d, " #updates:announcements order:latest"), devforum_items),
-    "roblox": ({"en"}, lambda q, l, r, d: devforum_url(q, d), devforum_items),
+    "arxiv": ({"en"}, lambda q, l, r, d: "https://export.arxiv.org/api/query?max_results=20&search_query=" + quote_plus(" AND ".join(f"all:{word}" for word in re.findall(r"\w+", q))), arxiv_items),
+    "trials": ({"en"}, lambda q, l, r, d: f"https://clinicaltrials.gov/api/v2/studies?query.term={quote_plus(q)}&pageSize=20", trials),
+    "cve": ({"en"}, lambda q, l, r, d: nvd_url(q, d),
+            lambda t: ((f"{x['cve']['id']} {x['cve']['descriptions'][0]['value']}", f"https://nvd.nist.gov/vuln/detail/{x['cve']['id']}", x["cve"]["published"]) for x in reversed(json.loads(t)["vulnerabilities"]))),
+    "usrules": ({"en"}, lambda q, l, r, d: f"https://www.federalregister.gov/api/v1/documents.json?conditions[term]={quote_plus(q)}&per_page=20&order=relevance",
+                lambda t: ((f"[{x['type']}] {x['title']}", x["html_url"], x["publication_date"]) for x in json.loads(t).get("results", []))),
+    "models": ({"en"}, lambda q, l, r, d: f"https://huggingface.co/api/models?search={quote_plus(q)}&sort=downloads&limit=20",
+               lambda t: ((f"{x['id']} ({x.get('downloads', 0)} downloads)", f"https://huggingface.co/{x['id']}", x.get("createdAt")) for x in json.loads(t))),
+    "books": (None, lambda q, l, r, d: f"https://openlibrary.org/search.json?q={quote_plus(q)}&limit=20",
+              lambda t: ((f"{x['title']} - {', '.join(x.get('author_name', [])[:2])} ({x.get('first_publish_year', 'no year')})", "https://openlibrary.org" + x["key"], None) for x in json.loads(t)["docs"])),
+    "archive": (None, lambda q, l, r, d: f"https://archive.org/advancedsearch.php?q={quote_plus(q)}&fl[]=identifier&fl[]=title&rows=20&output=json",
+                lambda t: ((str(x.get("title")), f"https://archive.org/details/{x['identifier']}", None) for x in json.loads(t)["response"]["docs"])),
+    "apps": (None, lambda q, l, r, d: f"https://itunes.apple.com/search?term={quote_plus(q)}&entity=software&limit=20&country={r}",
+             lambda t: ((f"{x['trackName']} ({x.get('formattedPrice', 'no price')}, {x.get('averageUserRating', 0):.1f} stars, {x.get('userRatingCount', 0)} ratings)", x["trackViewUrl"].split("?")[0], x.get("currentVersionReleaseDate")) for x in json.loads(t)["results"])),
+    "podcasts": (None, lambda q, l, r, d: f"https://itunes.apple.com/search?term={quote_plus(q)}&entity=podcast&limit=20&country={r}",
+                 lambda t: ((x["collectionName"], x["collectionViewUrl"].split("?")[0], x.get("releaseDate")) for x in json.loads(t)["results"])),
+    "steam": (None, lambda q, l, r, d: f"https://store.steampowered.com/api/storesearch/?term={quote_plus(q)}&cc={r}&l=english",
+              lambda t: ((x["name"] + (f" ({x['price']['final'] / 100:.2f} {x['price']['currency']})" if x.get("price") else ""), f"https://store.steampowered.com/app/{x['id']}", None) for x in json.loads(t)["items"])),
+    "travel": ({"de", "en", "es", "fr", "it", "ja", "pl", "pt", "ru", "zh"}, lambda q, l, r, d: f"https://{l}.wikivoyage.org/w/api.php?action=query&list=search&srsearch={quote_plus(q)}&srlimit=10&format=json",
+               lambda t, l: ((x["title"], f"https://{l}.wikivoyage.org/?curid={x['pageid']}", None) for x in json.loads(t)["query"]["search"])),
 }
 TOPICS = {
     "general": ("web", "bingnews", "news", "wikipedia"),
     "tech": ("web", "bingnews", "news", "github", "githubissues", "hackernews", "stackoverflow", "lemmy", "bluesky", "v2ex", "csdn", "juejin", "habr", "qiita", "zenn"),
-    "science": ("europepmc", "crossref", "wikipedia", "news"),
-    "roblox": ("robloxnews", "roblox", "web", "bingnews"),
+    "ai": ("web", "bingnews", "github", "models", "arxiv", "hackernews"),
+    "security": ("web", "bingnews", "cve", "githubissues", "hackernews"),
+    "science": ("web", "europepmc", "arxiv", "crossref", "wikipedia"),
+    "health": ("web", "europepmc", "trials", "bingnews"),
+    "law": ("web", "bingnews", "news", "usrules"),
+    "games": ("web", "bingnews", "news", "steam"),
+    "culture": ("web", "books", "archive", "podcasts", "wikipedia"),
+    "travel": ("web", "bingnews", "travel", "wikipedia"),
+    "apps": ("web", "apps", "bingnews", "hackernews"),
+    "shopping": ("web", "bingnews", "news"),
+    "finance": ("web", "bingnews", "news"),
+}
+# Printed after the results, because agents rarely open a separate guide.
+HINTS = {
+    "general": "the official site, a local outlet and a community in the language of the place involved",
+    "tech": "official docs and release notes, the project's issues and changelog, --forum <its Discourse forum>",
+    "ai": "the provider's docs, model card and changelog; independent benchmarks",
+    "security": "the vendor's advisory, CISA KEV, the researcher's own write-up",
+    "science": "the paper itself, its data, later replications and corrections",
+    "health": "WHO, the national health authority, Cochrane reviews; check dose, sample size and population",
+    "law": "the official gazette and the regulator of that country; check publication date and date in force",
+    "games": "the publisher's patch notes and official forum; --forum works if it runs Discourse",
+    "culture": "the library, museum or rights holder; first editions and dated reviews",
+    "travel": "the government travel or immigration page, the operator's own site, recent traveller reports",
+    "apps": "the developer's changelog and privacy page; recent low ratings",
+    "shopping": "the maker's page, two local sellers with today's price, owners' complaints after months of use",
+    "finance": "the filing, central bank or statistics office; check currency, period and units",
 }
 
 
@@ -160,6 +232,12 @@ def parse_query(text):
         raise argparse.ArgumentTypeError(f'start with a language code, for example "en:{text}"')
     language, region, query = match.groups()
     return language, (region or EDITIONS.get(language, "US")).upper(), query.strip()
+
+
+def site_name(text):
+    if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)*", text):
+        raise argparse.ArgumentTypeError("write only the host or site name, without https:// or a path")
+    return text
 
 
 def parse_date(value):
@@ -188,9 +266,9 @@ def clean(title):
 
 def fetch_politely(name, url, timeout, fetcher):
     """Query the forum one search at a time and, if it asks for a short wait, wait once."""
-    if not name.startswith("roblox"):
+    if not name.startswith("forum "):
         return fetcher(url, timeout)
-    with DEVFORUM:
+    with FORUMS:
         try:
             return fetcher(url, timeout)
         except urllib.error.HTTPError as error:
@@ -209,12 +287,12 @@ def search(name, query, days, limit, timeout, fetcher=fetch):
     _, build, read = SOURCES[name]
     try:
         _, text, _ = fetch_politely(name, build(words, language, region, days), timeout, fetcher)
-        rows = list(read(text, language) if name == "wikipedia" else read(text))
+        rows = list(read(text, language) if name in ("wikipedia", "travel") else read(text))
     except urllib.error.HTTPError as error:
         return [], f"unavailable (HTTP {error.code})"
     except (OSError, http.client.HTTPException) as error:
         return [], f"unavailable ({getattr(error, 'reason', error)})"
-    except (ValueError, KeyError, TypeError, IndexError, ET.ParseError) as error:
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, ET.ParseError) as error:
         return [], f"unavailable (unexpected answer: {type(error).__name__})"
     oldest = datetime.now(timezone.utc) - timedelta(days=days) if days else None
     results = []
@@ -229,18 +307,27 @@ def search(name, query, days, limit, timeout, fetcher=fetch):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("queries", nargs="+", type=parse_query, metavar="LANG:QUERY")
-    parser.add_argument("--topic", choices=TOPICS, default="general", help="which group of sources to use (default general)")
+    parser.add_argument("--topic", default="general", help="one or more groups of sources, comma-separated: " + ", ".join(TOPICS))
+    parser.add_argument("--forum", action="append", default=[], type=site_name, metavar="HOST", help="also search a Discourse forum, for example discuss.python.org; repeatable")
+    parser.add_argument("--stack", action="append", default=[], type=site_name, metavar="SITE", help="also search a Stack Exchange site, for example cooking or law; repeatable")
     parser.add_argument("--sources", help="comma-separated names instead of a topic: " + ", ".join(SOURCES))
     parser.add_argument("--days", type=int, default=30, help="how far back to look; 0 means any date (default 30)")
     parser.add_argument("--limit", type=int, default=5, help="results per source and language (default 5)")
     parser.add_argument("--timeout", type=float, default=15)
     args = parser.parse_args(argv)
-    names = args.sources.split(",") if args.sources else TOPICS[args.topic]
+    topics = args.topic.split(",")
+    unknown = [topic for topic in topics if topic not in TOPICS]
+    if unknown:
+        parser.error(f"unknown topic: {', '.join(unknown)}; use {', '.join(TOPICS)}")
+    names = args.sources.split(",") if args.sources else list(dict.fromkeys(name for topic in topics for name in TOPICS[topic]))
     unknown = [name for name in names if name not in SOURCES]
     if unknown:
         parser.error(f"unknown source: {', '.join(unknown)}")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    SOURCES.update({f"forum {host}": forum_source(host) for host in args.forum})
+    SOURCES.update({f"stack {site}": stack_source(site) for site in args.stack})
+    names = [*names, *(f"forum {host}" for host in args.forum), *(f"stack {site}" for site in args.stack)]
     jobs = [(name, query) for query in args.queries for name in names if SOURCES[name][0] is None or query[0] in SOURCES[name][0]]
     if not jobs:
         parser.error("none of those sources serves the languages requested")
@@ -256,6 +343,9 @@ def main(argv=None):
                 seen.add((title, url))
                 print(f"- {date} {title} | {url}")
     print("\nThese are leads. Open a page before relying on it. For lines without an article link, search the title.")
+    if not args.sources:
+        for topic in topics:
+            print(f"Still to check for {topic}: {HINTS[topic]}.")
     return 0 if seen else 1
 
 
