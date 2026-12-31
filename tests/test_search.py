@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
 import urllib.error
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -48,6 +49,11 @@ class SearchTest(unittest.TestCase):
         self.assertIn("ceid=CN:zh-Hans", rs.news_url("x", "zh", "CN", 30))
         self.assertIn("ceid=TW:zh-Hant", rs.news_url("x", "zh", "TW", 30))
         self.assertIn("ceid=PE:es-419", rs.news_url("x", "es", "PE", 30))
+
+    def test_web_regions_and_missing_package(self):
+        self.assertEqual([rs.web_region(*pair) for pair in (("ko", "KR"), ("ja", "JP"), ("zh", "TW"), ("es", "PE"))], ["kr-kr", "jp-jp", "tw-tzh", "pe-es"])
+        with mock.patch.dict(sys.modules, {"ddgs": None}):
+            self.assertIn("not installed", rs.search("web", ("en", "US", "x"), 30, 5, 1)[1])
 
     def test_dates_and_titles(self):
         self.assertEqual(rs.parse_date("2026-12-01T10:00:00.123Z").date().isoformat(), "2026-12-01")

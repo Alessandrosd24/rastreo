@@ -20,7 +20,7 @@ Use the subject's official API, documentation, registry, or forum first when it 
 ### 1A. General search
 - **Start with one call to `rastreo_search.py`.** It queries keyless sources in parallel, in the languages you choose, and prints one dated line per result. Write each query in its own language, with the words people there use, not a literal translation:
   `python <skill-folder>/rastreo_search.py "en:AI basic act" "ko:인공지능 기본법" "es-PE:ley de inteligencia artificial" --days 30`
-  `--topic general` (default): news and Wikipedia in any language. `--topic tech`: adds Hacker News, Stack Overflow, Lemmy, Bluesky, V2EX, CSDN, Juejin, Habr, Qiita and Zenn. `--topic science`: Europe PMC and Crossref. `--topic roblox`: Developer Forum. `--sources a,b` picks by name. `--days 0` removes the date limit.
+  `--topic general` (default): news and Wikipedia in any language, plus general web results if `ddgs` is installed. `site:` filters work with `--sources web`, for example `"en:site:reddit.com <terms>" --sources web --days 0`. `--topic tech`: adds Hacker News, Stack Overflow, Lemmy, Bluesky, V2EX, CSDN, Juejin, Habr, Qiita and Zenn. `--topic science`: Europe PMC and Crossref. `--topic roblox`: Developer Forum. `--sources a,b` picks by name. `--days 0` removes the date limit.
   Use native web search for what it does not cover. If the shell has no network access, use the recipes below.
 
 - Use native web search for broad discovery and independent checks. If a second provider is available, add an independent engine such as Parallel Search or You.com through its configured connector. Use search for discovery and fetch for reading. In FULL, run key query variants across both engines when available.
@@ -61,7 +61,7 @@ Run available search engines in the language of the community. Treat the URLs as
 - Delegate platform-specific lookups to the optional `agent-reach` skill or CLI for YouTube transcripts, Bilibili, V2EX, RSS, and related sources. Use the local capability report as a guide and record the outcome of actual reads.
 - Try OpenCLI's YouTube comments and transcript read commands. Search YouTube with `yt-dlp --no-update --flat-playlist --print "%(title)s | %(channel)s | %(url)s" "ytsearch6:<query>"` when installed. Use captions if available.
 - For secondary video sources such as Odysee, try a platform search or site filter when relevant.
-- For audio the user may process, use a configured local transcriber such as faster-whisper when captions are missing. Cite timestamps. For PDF, DOCX, or scans, use optional Docling, for example `docling <file> --to md --output <directory>` if supported by installed help.
+- For audio the user may process, use a configured local transcriber such as faster-whisper when captions are missing. Cite timestamps. For PDF, DOCX, or scans, use optional MarkItDown (`markitdown <file>`), or Docling for scans and complex tables.
 
 ### 1E. Academic
 

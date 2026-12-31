@@ -3,6 +3,7 @@ import io
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
 import urllib.error
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -73,6 +74,13 @@ class VerifyTest(unittest.TestCase):
         for url in ("http://127.0.0.1/", "http://localhost:8080/", "http://169.254.169.254/latest", "http://[::1]/", "file:///etc/passwd"):
             with self.assertRaises(ValueError, msg=url):
                 rv.fetch(url, 1)
+
+    def test_pdf_without_the_optional_reader_is_unchecked(self):
+        def pdf(url, timeout):
+            return "text/plain", rv.pdf_text(b"%PDF-1.4"), False
+        entry = {"line": 1, "claim": "c", "url": "https://a.example/x.pdf", "quote": "some quote in a pdf"}
+        with mock.patch.dict(sys.modules, {"markitdown": None}):
+            self.assertEqual(rv.verify([entry], fetcher=pdf)[0]["status"], "UNCHECKED")
 
     def test_redirect_to_local_address_is_refused(self):
         with self.assertRaises(ValueError):

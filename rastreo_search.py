@@ -53,6 +53,26 @@ def rss_items(text):
         yield item.findtext("title"), (item.findtext("link") or "").split("?")[0], item.findtext("pubDate")
 
 
+def web_region(language, region):
+    special = {"ko": "kr-kr", "ja": "jp-jp", "zh": "tw-tzh" if region in ("TW", "HK") else "cn-zh"}
+    return special.get(language, f"{region.lower()}-{language}")
+
+
+def web_search(query, days, limit, timeout):
+    """General web search through the optional ddgs package."""
+    language, region, words = query
+    try:
+        from ddgs import DDGS
+    except ImportError:
+        return [], "not installed (optional: pip install ddgs)"
+    window = next((code for most, code in ((1, "d"), (7, "w"), (31, "m"), (366, "y")) if 0 < days <= most), None)
+    try:
+        found = DDGS(timeout=timeout).text(words, region=web_region(language, region), timelimit=window, max_results=limit)
+    except Exception as error:  # the package raises its own types for blocks, timeouts and empty answers
+        return [], f"unavailable ({clean(str(error))[:80]})"
+    return [("undated", clean(x["title"]), x["href"]) for x in found[:limit]], f"{min(len(found), limit)} shown"
+
+
 def crossref_date(item):
     parts = (item.get("published", {}).get("date-parts") or [[]])[0]
     return "-".join(f"{part:02d}" for part in parts if part)
@@ -60,6 +80,7 @@ def crossref_date(item):
 
 # name: (languages it serves or None for all, URL builder, result reader)
 SOURCES = {
+    "web": (None, None, None),
     "news": (None, news_url, news_items),
     "wikipedia": (None, lambda q, l, r, d: f"https://{l}.wikipedia.org/w/api.php?action=query&list=search&srsearch={quote_plus(q)}&srlimit=10&format=json",
                   lambda t, l: ((x["title"], f"https://{l}.wikipedia.org/?curid={x['pageid']}", None) for x in json.loads(t)["query"]["search"])),
@@ -90,8 +111,8 @@ SOURCES = {
                lambda t: ((x["title"], f"https://devforum.roblox.com/t/{x['id']}", x["created_at"]) for x in json.loads(t).get("topics", []))),
 }
 TOPICS = {
-    "general": ("news", "wikipedia"),
-    "tech": ("news", "hackernews", "stackoverflow", "lemmy", "bluesky", "v2ex", "csdn", "juejin", "habr", "qiita", "zenn"),
+    "general": ("web", "news", "wikipedia"),
+    "tech": ("web", "news", "hackernews", "stackoverflow", "lemmy", "bluesky", "v2ex", "csdn", "juejin", "habr", "qiita", "zenn"),
     "science": ("europepmc", "crossref", "wikipedia", "news"),
     "roblox": ("roblox",),
 }
@@ -128,6 +149,8 @@ def clean(title):
 
 def search(name, query, days, limit, timeout, fetcher=fetch):
     """Return (results, note). A failing source never stops the others."""
+    if name == "web":
+        return web_search(query, days, limit, timeout)
     language, region, words = query
     _, build, read = SOURCES[name]
     try:

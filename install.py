@@ -11,7 +11,9 @@ TOOLS = (
     ("Agent Reach", ("agent-reach",), (), "Adds read-only access to community and media sources.", "https://github.com/Panniantong/Agent-Reach/blob/main/docs/install.md"),
     ("yt-dlp", ("yt-dlp",), ("yt_dlp",), "Reads video metadata and subtitles from supported sites.", "https://github.com/yt-dlp/yt-dlp/wiki/Installation"),
     ("Crawl4AI", ("crwl", "crawl4ai", "crawl4ai-doctor"), ("crawl4ai",), "Renders JavaScript pages and extracts Markdown.", "https://docs.crawl4ai.com/core/installation/"),
-    ("Docling", ("docling",), ("docling",), "Converts PDFs and office documents to structured Markdown.", "https://docling-project.github.io/docling/getting_started/installation/"),
+    ("ddgs", ("ddgs",), ("ddgs",), "Adds general web search, with no API key, to rastreo_search.py.", "https://github.com/deedy5/ddgs"),
+    ("MarkItDown", ("markitdown",), ("markitdown",), "Lets rastreo_verify.py check quotes inside PDFs; also converts office files.", "https://github.com/microsoft/markitdown"),
+    ("Docling", ("docling",), ("docling",), "Heavier document converter with OCR for scans and complex tables.", "https://docling-project.github.io/docling/getting_started/installation/"),
     ("Scrapling", ("scrapling", "scrapling-mcp"), ("scrapling",), "Adds adaptive parsing and browser-backed crawling.", "https://scrapling.readthedocs.io/en/latest/"),
 )
 
@@ -45,7 +47,7 @@ def print_doctor(session_mcps=None):
                 print(f"  Install uv first: {uv_recipe}")
                 print("  Other uv install methods: https://docs.astral.sh/uv/getting-started/installation/")
                 print("  Open a new terminal after installing uv.")
-            print("  Install: uv tool install https://github.com/Panniantong/Agent-Reach/releases/download/v1.6.1/agent-reach.zip")
+            print("  Install: uv tool install https://github.com/Panniantong/Agent-Reach/releases/download/v1.6.3/agent-reach.zip")
             print("  If agent-reach is missing from PATH, run uv tool update-shell and open a new terminal.")
             print("  Set up the skill and default channels: agent-reach setup")
         elif name == "yt-dlp":
@@ -53,6 +55,10 @@ def print_doctor(session_mcps=None):
         elif name == "Crawl4AI":
             print(f"  Install: {python} install -U crawl4ai")
             print("  Set up browser dependencies: crawl4ai-setup")
+        elif name == "ddgs":
+            print(f"  Install: {python} install -U ddgs")
+        elif name == "MarkItDown":
+            print(f'  Install: {python} install -U "markitdown[pdf]"')
         elif name == "Docling":
             if system == "Darwin" and platform.machine() == "x86_64":
                 print('  With Python 3.12: python3 -m pip install "docling[mac_intel]"')

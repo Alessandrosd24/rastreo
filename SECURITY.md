@@ -16,7 +16,7 @@ Rastreo is a few small, readable files plus an installer. You can audit all of i
 
 Do not put private information in search queries. No API key or account is used.
 
-Both network scripts share one fetch function. It accepts only `http` and `https`, sends no cookies or credentials, reads at most 5 MB per page and never executes page content. It refuses hosts that resolve to private or local addresses, including after a redirect. The address is resolved again when connecting, so a hostile DNS server could still change it in between: do not run the verifier on untrusted ledgers inside a sensitive network.
+Both network scripts share one fetch function. It accepts only `http` and `https`, sends no cookies or credentials, reads at most 5 MB per page (25 MB for a PDF) and never executes page content. It refuses hosts that resolve to private or local addresses, including after a redirect. The address is resolved again when connecting, so a hostile DNS server could still change it in between: do not run the verifier on untrusted ledgers inside a sensitive network.
 
 No file downloads code, installs packages, sends telemetry, or looks up your IP address.
 
@@ -35,9 +35,10 @@ All are third-party, optional, and installed only by you. Review their own docs 
 | Tool | Access to keep in mind |
 |---|---|
 | OpenCLI | Reads sites through your logged-in browser via its extension. It can see what your sessions can see, so enable it only if you accept that |
-| Agent Reach | Reads community and media sources. The doctor pins a fixed release (v1.6.1), not "latest" |
+| Agent Reach | Reads community and media sources. The doctor pins a fixed release (v1.6.3), not "latest" |
 | Crawl4AI, Scrapling, Playwright | Run a local browser to render public pages. Rastreo limits them to public content |
-| yt-dlp, Docling | Read video metadata or local documents |
+| ddgs | Sends your query to the search engines it supports |
+| yt-dlp, MarkItDown, Docling | Read video metadata or documents. MarkItDown parses PDFs from the ledger's URLs, so keep it updated |
 
 ## Verify a release
 

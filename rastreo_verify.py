@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from html.parser import HTMLParser
 import http.client
+import io
 import ipaddress
 import json
 from pathlib import Path
@@ -21,6 +22,7 @@ import zlib
 
 
 MAX_BYTES = 5_000_000
+MAX_PDF_BYTES = 25_000_000
 MIN_QUOTE_CHARS = 12
 MIN_PAGE_CHARS = 200
 WORKERS = 8
@@ -119,6 +121,18 @@ def ascii_url(url):
     return urllib.parse.urlunsplit((parts.scheme, host, *quoted, ""))
 
 
+def pdf_text(body):
+    """Read a PDF with the optional markitdown package."""
+    try:
+        from markitdown import MarkItDown
+    except ImportError:
+        raise ValueError("PDF: install markitdown[pdf] to check it") from None
+    try:
+        return MarkItDown().convert_stream(io.BytesIO(body), file_extension=".pdf").text_content
+    except Exception as error:  # the converter raises many library-specific types
+        raise ValueError(f"PDF could not be read ({type(error).__name__})") from error
+
+
 def fetch(url, timeout):
     """Return (content type, page text, truncated). Anything that is not text raises ValueError."""
     require_public(url)
@@ -130,6 +144,11 @@ def fetch(url, timeout):
     })
     with opener.open(request, timeout=timeout) as response:
         kind = response.headers.get_content_type()
+        if kind == "application/pdf":
+            body = response.read(MAX_PDF_BYTES + 1)
+            if len(body) > MAX_PDF_BYTES:
+                raise ValueError("PDF is too large")
+            return "text/plain", pdf_text(body), False
         if not (kind.startswith("text/") or kind.endswith(("json", "xml"))):
             raise ValueError(f"{kind} is not a text page")
         body = response.read(MAX_BYTES + 1)

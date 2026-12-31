@@ -85,7 +85,7 @@ Run `python <skill-folder>/rastreo_verify.py <ledger.jsonl>` before writing. It 
 
 - `NOT_FOUND`: reread the page. Fix the quote or drop the claim. Pages also change after a search engine indexes them.
 - `DEAD_LINK`: find the real URL or drop the claim. Never cite it.
-- `UNCHECKED`: blocked, PDF or JavaScript page. Confirm it with another reader or label it unverified.
+- `UNCHECKED`: blocked or JavaScript page, or a PDF without `markitdown` installed. Confirm it with another reader or label it unverified.
 - `check: the claim says ...`: the quote does not contain that number. Quote the sentence that does.
 - `SAME TEXT`: count those sites as one source.
 
